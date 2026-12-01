@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# agentes e kimonos Claude Code - nunca versionados neste repositório
+.claude/
+kimono/
+kimonos/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
