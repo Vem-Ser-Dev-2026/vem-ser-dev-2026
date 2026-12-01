@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
-import { featuredArtists } from "@/data/artists";
+import { artists } from "@/data/artists";
+import { ArtistPhoto } from "@/components/artist-photo";
 
 export function FeaturedArtistsSection() {
   return (
@@ -26,7 +26,7 @@ export function FeaturedArtistsSection() {
         </div>
 
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {featuredArtists
+          {artists
             .filter((artist) => artist.featuredOnHome)
             .map((artist) => (
               <div
@@ -34,12 +34,10 @@ export function FeaturedArtistsSection() {
                 className="group overflow-hidden rounded-3xl border border-border bg-card shadow-soft"
               >
                 <div className="relative aspect-[4/3]">
-                  <Image
-                    src={artist.image}
+                  <ArtistPhoto
+                    image={artist.image}
                     alt={artist.name}
-                    fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-card/90 px-3 py-1 text-xs font-semibold text-foreground backdrop-blur">
                     {artist.category}
@@ -51,7 +49,7 @@ export function FeaturedArtistsSection() {
                     {artist.name}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {artist.neighborhood ?? "Piracicaba"}
+                    {artist.neighborhood}
                   </p>
                   <p className="mt-3 text-sm text-foreground/80">
                     {artist.bio}

@@ -1,22 +1,57 @@
-export type FeaturedArtist = {
+export type Artist = {
   slug: string;
   name: string;
   category: string;
-  neighborhood?: string;
+  neighborhood: string;
+  /** Bio curta, usada nos cards (Home e listagem /artistas). */
   bio: string;
-  image: string;
+  /** Bio mais longa, usada no perfil individual. Cai para `bio` se ausente. */
+  bioLong?: string;
+  /** Caminho da foto principal. `null` = sem foto real (usa placeholder visual). */
+  image: string | null;
+  /** Fotos do mosaico de portfólio no perfil. Vazio = usa placeholder. */
+  portfolioImages: string[];
   featuredOnHome: boolean;
+  email: string;
+  /** Formato de exibição "(19) 90000-0000"; dígitos são extraídos para o link do WhatsApp. */
+  phone: string;
+  /** Handle do Instagram sem o "@". */
+  instagram: string;
+  specialties: string[];
+  services: string[];
+  availability: string;
 };
 
-export const featuredArtists: FeaturedArtist[] = [
+/**
+ * REIMPLEMENT: para os artistas com foto real (`image` preenchido), a mesma
+ * imagem é repetida 4x em `portfolioImages` como placeholder do mosaico de
+ * portfólio no perfil — não há fotos de portfólio reais disponíveis para
+ * este protótipo. Mesma intenção do Golden Master (mosaico com 4 fotos),
+ * implementação diferente por limitação de dados.
+ */
+export const artists: Artist[] = [
   {
     slug: "marina-sol",
     name: "Marina Sol",
     category: "Música",
     neighborhood: "Centro",
     bio: "Cantora e violonista de MPB e samba, com repertório autoral sobre o rio.",
+    bioLong:
+      "Marina mistura MPB, samba e moda de viola em um repertório que celebra as histórias da cidade. Toca em bares, casamentos e eventos culturais, solo ou com trio.",
     image: "/images/artistas/a1-marina-sol.jpg",
+    portfolioImages: [
+      "/images/artistas/a1-marina-sol.jpg",
+      "/images/artistas/a1-marina-sol.jpg",
+      "/images/artistas/a1-marina-sol.jpg",
+      "/images/artistas/a1-marina-sol.jpg",
+    ],
     featuredOnHome: true,
+    email: "contato@marinasol.exemplo",
+    phone: "(19) 90000-0001",
+    instagram: "marinasol.musica",
+    specialties: ["MPB", "Samba", "Voz e violão", "Repertório autoral"],
+    services: ["Shows", "Eventos", "Festas"],
+    availability: "Finais de semana e noites",
   },
   {
     slug: "rafael-movimento",
@@ -24,8 +59,22 @@ export const featuredArtists: FeaturedArtist[] = [
     category: "Dança",
     neighborhood: "Paulista",
     bio: "Bailarino contemporâneo e professor de oficinas para jovens.",
+    bioLong:
+      "Rafael desenvolve espetáculos de dança contemporânea e oficinas de corpo e movimento para escolas e projetos sociais.",
     image: "/images/artistas/a2-rafael-movimento.jpg",
+    portfolioImages: [
+      "/images/artistas/a2-rafael-movimento.jpg",
+      "/images/artistas/a2-rafael-movimento.jpg",
+      "/images/artistas/a2-rafael-movimento.jpg",
+      "/images/artistas/a2-rafael-movimento.jpg",
+    ],
     featuredOnHome: true,
+    email: "rafael@exemplo.com",
+    phone: "(19) 90000-0002",
+    instagram: "rafael.movimento",
+    specialties: ["Dança contemporânea", "Coreografia", "Oficinas"],
+    services: ["Apresentações", "Oficinas", "Eventos"],
+    availability: "Durante a semana",
   },
   {
     slug: "lia-murais",
@@ -33,8 +82,22 @@ export const featuredArtists: FeaturedArtist[] = [
     category: "Artes Visuais",
     neighborhood: "Vila Rezende",
     bio: "Muralista e pintora, transforma muros em galerias a céu aberto.",
+    bioLong:
+      "Lia cria murais coloridos inspirados na fauna e flora do Rio Piracicaba. Atende empresas, escolas e espaços públicos.",
     image: "/images/artistas/a3-lia-murais.jpg",
+    portfolioImages: [
+      "/images/artistas/a3-lia-murais.jpg",
+      "/images/artistas/a3-lia-murais.jpg",
+      "/images/artistas/a3-lia-murais.jpg",
+      "/images/artistas/a3-lia-murais.jpg",
+    ],
     featuredOnHome: true,
+    email: "lia@exemplo.com",
+    phone: "(19) 90000-0003",
+    instagram: "lia.murais",
+    specialties: ["Muralismo", "Pintura", "Arte urbana"],
+    services: ["Exposições", "Oficinas", "Outros"],
+    availability: "Sob agendamento",
   },
   {
     slug: "cia-teatro-engenho",
@@ -42,8 +105,22 @@ export const featuredArtists: FeaturedArtist[] = [
     category: "Teatro",
     neighborhood: "Santa Terezinha",
     bio: "Companhia de teatro de rua com espetáculos para toda a família.",
+    bioLong:
+      "Grupo de atores que leva o teatro de rua para praças e bairros, com montagens inspiradas no folclore caipira.",
     image: "/images/artistas/a4-cia-teatro-engenho.jpg",
+    portfolioImages: [
+      "/images/artistas/a4-cia-teatro-engenho.jpg",
+      "/images/artistas/a4-cia-teatro-engenho.jpg",
+      "/images/artistas/a4-cia-teatro-engenho.jpg",
+      "/images/artistas/a4-cia-teatro-engenho.jpg",
+    ],
     featuredOnHome: true,
+    email: "cia@exemplo.com",
+    phone: "(19) 90000-0004",
+    instagram: "teatrodoengenho",
+    specialties: ["Teatro de rua", "Comédia", "Contação de histórias"],
+    services: ["Apresentações", "Eventos", "Oficinas"],
+    availability: "Finais de semana",
   },
   {
     slug: "bia-lentes",
@@ -51,8 +128,22 @@ export const featuredArtists: FeaturedArtist[] = [
     category: "Fotografia",
     neighborhood: "Nova Piracicaba",
     bio: "Fotógrafa de eventos, retratos e paisagens da cidade.",
+    bioLong:
+      "Bia registra eventos culturais, ensaios e a paisagem do rio ao entardecer. Também ministra cursos básicos de fotografia.",
     image: "/images/artistas/a5-bia-lentes.jpg",
+    portfolioImages: [
+      "/images/artistas/a5-bia-lentes.jpg",
+      "/images/artistas/a5-bia-lentes.jpg",
+      "/images/artistas/a5-bia-lentes.jpg",
+      "/images/artistas/a5-bia-lentes.jpg",
+    ],
     featuredOnHome: false,
+    email: "bia@exemplo.com",
+    phone: "(19) 90000-0005",
+    instagram: "bia.lentes",
+    specialties: ["Eventos", "Retratos", "Paisagem"],
+    services: ["Eventos", "Festas", "Oficinas", "Exposições"],
+    availability: "Flexível",
   },
   {
     slug: "seu-tiao-artesao",
@@ -60,7 +151,57 @@ export const featuredArtists: FeaturedArtist[] = [
     category: "Artesanato",
     neighborhood: "Santa Rosa",
     bio: "Artesão de palha e cerâmica, guardião de técnicas tradicionais.",
+    bioLong:
+      "Há décadas Seu Tião trança palha e modela cerâmica, mantendo vivas técnicas tradicionais do interior paulista.",
     image: "/images/artistas/a6-seu-tiao-artesao.jpg",
+    portfolioImages: [
+      "/images/artistas/a6-seu-tiao-artesao.jpg",
+      "/images/artistas/a6-seu-tiao-artesao.jpg",
+      "/images/artistas/a6-seu-tiao-artesao.jpg",
+      "/images/artistas/a6-seu-tiao-artesao.jpg",
+    ],
     featuredOnHome: false,
+    email: "tiao@exemplo.com",
+    phone: "(19) 90000-0006",
+    instagram: "seutiao.artesao",
+    specialties: ["Cestaria", "Cerâmica", "Oficinas tradicionais"],
+    services: ["Exposições", "Oficinas", "Eventos"],
+    availability: "Durante a semana",
+  },
+  {
+    slug: "grupo-cururu",
+    name: "Grupo Raízes do Cururu",
+    category: "Cultura Popular",
+    neighborhood: "Piracicamirim",
+    bio: "Cantoria de cururu e viola caipira, tradição viva da região.",
+    bioLong:
+      "O grupo preserva o cururu, desafio cantado típico da região, com apresentações e rodas de conversa sobre a tradição.",
+    image: null,
+    portfolioImages: [],
+    featuredOnHome: false,
+    email: "raizes@exemplo.com",
+    phone: "(19) 90000-0007",
+    instagram: "raizesdocururu",
+    specialties: ["Cururu", "Viola caipira", "Tradição oral"],
+    services: ["Apresentações", "Eventos", "Shows"],
+    availability: "Finais de semana",
+  },
+  {
+    slug: "dj-mare",
+    name: "DJ Maré",
+    category: "DJ",
+    neighborhood: "Água Branca",
+    bio: "Sets que unem brasilidades e música eletrônica, para festas e eventos.",
+    bioLong:
+      "Sets que unem brasilidades e música eletrônica, para festas, formaturas e eventos corporativos.",
+    image: null,
+    portfolioImages: [],
+    featuredOnHome: false,
+    email: "mare@exemplo.com",
+    phone: "(19) 90000-0008",
+    instagram: "dj.mare",
+    specialties: ["Brasilidades", "Eletrônica", "Festas"],
+    services: ["Festas", "Eventos", "Shows"],
+    availability: "Noites e finais de semana",
   },
 ];

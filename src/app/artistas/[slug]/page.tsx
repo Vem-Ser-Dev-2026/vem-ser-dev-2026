@@ -1,0 +1,233 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  AtSign,
+  Calendar,
+  Mail,
+  MapPin,
+  Phone,
+} from "lucide-react";
+import { AnnouncementBar } from "@/components/announcement-bar";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { ArtistPhoto } from "@/components/artist-photo";
+import { ContactCta } from "@/components/contact-cta";
+import { ShareProfileButton } from "@/components/share-profile-button";
+import { VideoPreview } from "@/components/video-preview";
+import { artists, type Artist } from "@/data/artists";
+
+type ArtistPageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+/**
+ * Páginas estáticas geradas a partir dos slugs em `artists.ts` — tudo é
+ * dado local nesta fase do projeto (sem Supabase ainda).
+ */
+export function generateStaticParams() {
+  return artists.map((artist) => ({ slug: artist.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: ArtistPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const artist = artists.find((item) => item.slug === slug);
+  if (!artist) return {};
+  return {
+    title: `${artist.name} | Arte Piracicaba`,
+    description: artist.bio,
+  };
+}
+
+function portfolioSlots(artist: Artist): (string | null)[] {
+  if (artist.portfolioImages.length > 0) return artist.portfolioImages;
+  return [null, null, null, null];
+}
+
+const contactButtonClassName =
+  "flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-river px-7 text-base font-semibold text-white shadow-glow transition-transform hover:-translate-y-0.5";
+
+const shareButtonClassName =
+  "flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-white px-7 text-base font-semibold text-foreground transition-colors hover:bg-secondary/60";
+
+export default async function ArtistProfilePage({
+  params,
+}: ArtistPageProps) {
+  const { slug } = await params;
+  const artist = artists.find((item) => item.slug === slug);
+
+  if (!artist) {
+    notFound();
+  }
+
+  return (
+    <>
+      <AnnouncementBar />
+      <SiteHeader />
+      <main>
+        <div className="relative h-56 bg-gradient-river sm:h-72">
+          <Link
+            href="/artistas"
+            className="absolute left-6 top-6 flex items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-sm font-semibold text-foreground backdrop-blur"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Voltar
+          </Link>
+        </div>
+
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="relative z-10 -mt-24 flex flex-col gap-6 sm:flex-row sm:items-end">
+            <div className="relative h-44 w-44 flex-shrink-0 overflow-hidden rounded-[2rem] border-4 border-card shadow-lift">
+              <ArtistPhoto
+                image={artist.image}
+                alt={artist.name}
+                sizes="176px"
+                priority
+              />
+            </div>
+
+            <div className="flex flex-1 flex-wrap items-end justify-between gap-6 pb-2">
+              <div>
+                <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
+                  {artist.category}
+                </span>
+                <h1 className="mt-3 font-heading text-3xl font-bold text-foreground sm:text-4xl">
+                  {artist.name}
+                </h1>
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <MapPin className="h-4 w-4" aria-hidden />
+                  {artist.neighborhood}, Piracicaba – SP
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <ContactCta artist={artist} className={contactButtonClassName}>
+                  Entrar em contato
+                </ContactCta>
+                <ShareProfileButton
+                  artistName={artist.name}
+                  className={shareButtonClassName}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-8 pb-20 lg:grid-cols-[1fr_360px]">
+            <div className="space-y-8 rounded-3xl border border-border bg-card p-7 shadow-soft">
+              <section>
+                <h2 className="font-heading text-xl font-bold text-foreground">
+                  Sobre
+                </h2>
+                <p className="mt-3 text-base leading-relaxed text-foreground/80">
+                  {artist.bioLong ?? artist.bio}
+                </p>
+              </section>
+
+              <section>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Especialidades
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {artist.specialties.map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full bg-secondary px-4 py-1.5 text-sm font-medium text-secondary-foreground"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Serviços
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {artist.services.map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full border border-border px-4 py-1.5 text-sm font-medium text-foreground"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Portfólio
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-3 [grid-auto-rows:120px] sm:[grid-auto-rows:150px] md:grid-cols-3">
+                  {portfolioSlots(artist).map((image, index) => (
+                    <div
+                      key={index}
+                      className={`relative overflow-hidden rounded-2xl ${
+                        index === 0 ? "col-span-2 row-span-2" : ""
+                      }`}
+                    >
+                      <ArtistPhoto
+                        image={image}
+                        alt={`Trabalho de ${artist.name} ${index + 1}`}
+                        sizes="(max-width: 768px) 50vw, 33vw"
+                        iconClassName="h-6 w-6"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Vídeo
+                </p>
+                <div className="mt-3">
+                  <VideoPreview artistName={artist.name} />
+                </div>
+              </section>
+            </div>
+
+            <aside className="h-fit rounded-3xl border border-border bg-card p-7 shadow-soft">
+              <h2 className="font-heading text-lg font-bold text-foreground">
+                Contato
+              </h2>
+              <ul className="mt-4 space-y-3 text-sm text-foreground/90">
+                <li className="flex items-center gap-3">
+                  <Mail className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  {artist.email}
+                </li>
+                <li className="flex items-center gap-3">
+                  <Phone className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  {artist.phone}
+                </li>
+                <li className="flex items-center gap-3">
+                  <AtSign className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  @{artist.instagram}
+                </li>
+                <li className="flex items-center gap-3">
+                  <Calendar
+                    className="h-4 w-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                  {artist.availability}
+                </li>
+              </ul>
+
+              <ContactCta
+                artist={artist}
+                className={`mt-6 w-full ${contactButtonClassName}`}
+              >
+                Entrar em contato
+              </ContactCta>
+            </aside>
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
