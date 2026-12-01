@@ -36,10 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
-# agentes e kimonos Claude Code - nunca versionados neste repositório
+# agentes e kimonos Claude Code, AGENTS.md (autogerado pelo next dev) - nunca versionados neste repositório
 .claude/
 kimono/
 kimonos/
+AGENTS.md
 
 # typescript
 *.tsbuildinfo
