@@ -76,6 +76,13 @@ Duas formas, dependendo do que estiver disponivel quando alguem for aplicar:
   proprio dono, leitura publica se o artista estiver aprovado - mesma regra
   aplicada em `artista.status = 'aprovado'`). Nao criado aqui porque Storage
   nao se configura por SQL de migration.
+  **Ao criar o bucket, configurar tambem (campos "File size limit" e
+  "Allowed MIME types" do proprio New bucket):** limite de tamanho (ex. 5MB)
+  e tipos aceitos (`image/jpeg`, `image/png`, `image/webp`, `image/gif`).
+  O formulario de cadastro (`registration-form.tsx`, VSD26-21) ja valida
+  tipo/tamanho antes de enviar, mas essa checagem e so no navegador -- quem
+  chamar a API do Storage direto (com a anon key) contorna, entao o limite
+  real precisa estar configurado no bucket.
 - **Seed do papel admin em `perfil`.** A migration cria a tabela `perfil`
   vazia (nenhuma linha inserida) e as policies de RLS usam a convencao
   `perfil.descricao ilike 'admin'` (via a funcao `public.is_admin()`) como

@@ -124,6 +124,23 @@ const DISPONIBILIDADE_OPTIONS: { value: string; label: string }[] = [
 
 const MAX_IMAGENS_TRABALHO = 10;
 
+// VSD26-21: `accept="image/*"` no <input> é só um filtro do seletor de
+// arquivos do SO -- não impede escolher "todos os arquivos" e selecionar
+// qualquer coisa, nem limita tamanho. Por isso o tipo/tamanho real de cada
+// arquivo é checado aqui, antes de qualquer tentativa de upload.
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+function validarImagem(file: File): string | null {
+  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type)) {
+    return `tipo de arquivo não aceito (${file.type || "desconhecido"})`;
+  }
+  if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    return `arquivo maior que ${MAX_IMAGE_SIZE_BYTES / (1024 * 1024)}MB`;
+  }
+  return null;
+}
+
 const GENERIC_ERROR_MESSAGE =
   "Não foi possível concluir seu cadastro. Tente novamente.";
 
@@ -382,28 +399,34 @@ export function RegistrationForm() {
 
       const fotoFile = fotoInputRef.current?.files?.[0] ?? null;
       if (fotoFile) {
-        const extensao = fotoFile.name.split(".").pop() || "jpg";
-        const fotoPath = `artistas/${artistaId}/foto.${extensao}`;
-
-        const { error: uploadFotoError } = await supabase.storage
-          .from("artistas")
-          .upload(fotoPath, fotoFile, { upsert: true });
-
-        if (uploadFotoError) {
-          console.error("Erro ao enviar foto de perfil:", uploadFotoError);
+        const fotoErro = validarImagem(fotoFile);
+        if (fotoErro) {
+          console.error("Foto de perfil rejeitada:", fotoErro);
           imagemFalhou = true;
         } else {
-          const { error: fotoPathError } = await supabase
-            .from("artista")
-            .update({ foto_path: fotoPath })
-            .eq("artista_id", artistaId);
+          const extensao = fotoFile.name.split(".").pop() || "jpg";
+          const fotoPath = `artistas/${artistaId}/foto.${extensao}`;
 
-          if (fotoPathError) {
-            console.error(
-              "Foto enviada, mas falhou ao salvar foto_path:",
-              fotoPathError
-            );
+          const { error: uploadFotoError } = await supabase.storage
+            .from("artistas")
+            .upload(fotoPath, fotoFile, { upsert: true });
+
+          if (uploadFotoError) {
+            console.error("Erro ao enviar foto de perfil:", uploadFotoError);
             imagemFalhou = true;
+          } else {
+            const { error: fotoPathError } = await supabase
+              .from("artista")
+              .update({ foto_path: fotoPath })
+              .eq("artista_id", artistaId);
+
+            if (fotoPathError) {
+              console.error(
+                "Foto enviada, mas falhou ao salvar foto_path:",
+                fotoPathError
+              );
+              imagemFalhou = true;
+            }
           }
         }
       }
@@ -420,6 +443,14 @@ export function RegistrationForm() {
       const trabalhosParaEnviar = trabalhosFiles.slice(0, MAX_IMAGENS_TRABALHO);
       for (let i = 0; i < trabalhosParaEnviar.length; i += 1) {
         const file = trabalhosParaEnviar[i];
+
+        const trabalhoErro = validarImagem(file);
+        if (trabalhoErro) {
+          console.error(`Imagem de trabalho ${i} rejeitada:`, trabalhoErro);
+          imagemFalhou = true;
+          continue;
+        }
+
         const path = `artistas/${artistaId}/trabalhos/${i}-${file.name}`;
 
         // GAP: o path do upload não é persistido em nenhuma tabela/coluna
