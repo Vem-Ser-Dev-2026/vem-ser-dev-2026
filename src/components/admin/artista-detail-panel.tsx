@@ -70,7 +70,12 @@ async function fetchArtistaDetail(
     await Promise.all([
       supabase
         .from("artista")
-        .select("*, bairro(nome), usuario(email)")
+        // "usuario!artista_usuario_id_fkey" desambigua o embed: "artista"
+        // tem DUAS FKs pra "usuario" (usuario_id e aprovado_por), e o
+        // PostgREST recusa embed implícito quando há mais de um caminho de
+        // relacionamento entre as tabelas (erro PGRST201). Achado do gate
+        // de testes (Ken) -- sem isso a tela quebra contra o Supabase real.
+        .select("*, bairro(nome), usuario!artista_usuario_id_fkey(email)")
         .eq("artista_id", artistaId)
         .returns<ArtistaDetail[]>()
         .maybeSingle(),
@@ -182,10 +187,15 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
         .update({
           status: novoStatus,
           motivo_status: motivoTexto,
-          // "aprovado_por" só faz sentido semântico numa aprovação -- numa
-          // reprovação, quem decidiu fica registrado em historico_analise
-          // (abaixo), não nesta coluna.
-          ...(novoStatus === "aprovado" ? { aprovado_por: adminId } : {}),
+          // "aprovado_por" só faz sentido semântico numa aprovação -- quem
+          // reprova/revoga fica registrado em historico_analise (abaixo),
+          // não nesta coluna. Numa reprovação, limpa explicitamente pra
+          // null em vez de deixar como estava: sem isso, revogar uma
+          // aprovação anterior (status volta pra "reprovado" reusando este
+          // mesmo fluxo) deixava a coluna apontando pro admin que tinha
+          // aprovado antes -- dado de auditoria obsoleto. Achado do gate de
+          // testes (Ken).
+          aprovado_por: novoStatus === "aprovado" ? adminId : null,
         })
         .eq("artista_id", artistaId);
 

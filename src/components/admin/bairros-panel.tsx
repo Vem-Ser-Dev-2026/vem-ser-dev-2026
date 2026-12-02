@@ -78,9 +78,13 @@ export function BairrosPanel() {
   const [error, setError] = useState(false);
   const [novoBairro, setNovoBairro] = useState("");
   const [addingBairro, setAddingBairro] = useState(false);
+  const [bairroError, setBairroError] = useState<string | null>(null);
   const [addingEspacoFor, setAddingEspacoFor] = useState<number | null>(null);
   const [editingEspacoId, setEditingEspacoId] = useState<number | null>(null);
   const [deletingEspacoId, setDeletingEspacoId] = useState<number | null>(
+    null,
+  );
+  const [espacoDeleteError, setEspacoDeleteError] = useState<string | null>(
     null,
   );
 
@@ -112,6 +116,7 @@ export function BairrosPanel() {
     const nome = novoBairro.trim();
     if (nome === "" || addingBairro) return;
     setAddingBairro(true);
+    setBairroError(null);
     try {
       const supabase = getSupabaseBrowserClient();
       const { error: insertError } = await supabase
@@ -119,6 +124,9 @@ export function BairrosPanel() {
         .insert({ nome });
       if (insertError) {
         console.error("Erro ao criar bairro:", insertError);
+        setBairroError(
+          "Não foi possível criar -- talvez já exista um bairro com esse nome.",
+        );
       } else {
         setNovoBairro("");
         await refresh();
@@ -193,6 +201,7 @@ export function BairrosPanel() {
   }
 
   async function handleDeleteEspaco(espacoId: number) {
+    setEspacoDeleteError(null);
     const supabase = getSupabaseBrowserClient();
     const { error: deleteError } = await supabase
       .from("espaco_cultural")
@@ -200,7 +209,10 @@ export function BairrosPanel() {
       .eq("espaco_id", espacoId);
     if (deleteError) {
       console.error("Erro ao excluir espaço cultural:", deleteError);
-      setDeletingEspacoId(null);
+      // Mantém a caixa de confirmação aberta (não limpa deletingEspacoId)
+      // pra mostrar o erro no lugar certo, em vez de fechar silenciosamente
+      // como antes -- achado do gate de testes (Ken).
+      setEspacoDeleteError("Não foi possível excluir.");
       return;
     }
     setDeletingEspacoId(null);
@@ -238,6 +250,11 @@ export function BairrosPanel() {
           Bairro
         </button>
       </div>
+      {bairroError && (
+        <p role="alert" className="mt-2 text-sm text-accent">
+          {bairroError}
+        </p>
+      )}
 
       <div className="mt-6 space-y-4">
         {error ? (
@@ -282,27 +299,39 @@ export function BairrosPanel() {
                   ) : deletingEspacoId === espaco.espaco_id ? (
                     <div
                       key={espaco.espaco_id}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-accent/5 px-3 py-2"
+                      className="rounded-xl bg-accent/5 px-3 py-2"
                     >
-                      <span className="text-sm text-foreground">
-                        Excluir &quot;{espaco.nome}&quot;?
-                      </span>
-                      <div className="flex gap-3">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteEspaco(espaco.espaco_id)}
-                          className="text-sm font-semibold text-accent hover:underline"
-                        >
-                          Confirmar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingEspacoId(null)}
-                          className="text-sm font-medium text-muted-foreground hover:underline"
-                        >
-                          Cancelar
-                        </button>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm text-foreground">
+                          Excluir &quot;{espaco.nome}&quot;?
+                        </span>
+                        <div className="flex gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteEspaco(espaco.espaco_id)
+                            }
+                            className="text-sm font-semibold text-accent hover:underline"
+                          >
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeletingEspacoId(null);
+                              setEspacoDeleteError(null);
+                            }}
+                            className="text-sm font-medium text-muted-foreground hover:underline"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
                       </div>
+                      {espacoDeleteError && (
+                        <p role="alert" className="mt-1 text-xs text-accent">
+                          {espacoDeleteError}
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div
@@ -325,7 +354,10 @@ export function BairrosPanel() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDeletingEspacoId(espaco.espaco_id)}
+                        onClick={() => {
+                          setEspacoDeleteError(null);
+                          setDeletingEspacoId(espaco.espaco_id);
+                        }}
                         aria-label={`Excluir ${espaco.nome}`}
                         className="flex-shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-accent"
                       >

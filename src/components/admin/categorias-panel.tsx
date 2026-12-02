@@ -38,12 +38,16 @@ export function CategoriasPanel() {
   const [error, setError] = useState(false);
   const [novaCategoria, setNovaCategoria] = useState("");
   const [addingCategoria, setAddingCategoria] = useState(false);
+  const [categoriaError, setCategoriaError] = useState<string | null>(null);
   const [novaSubcategoria, setNovaSubcategoria] = useState<
     Record<number, string>
   >({});
   const [addingSubcategoriaFor, setAddingSubcategoriaFor] = useState<
     number | null
   >(null);
+  const [subcategoriaError, setSubcategoriaError] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     let active = true;
@@ -73,6 +77,7 @@ export function CategoriasPanel() {
     const nome = novaCategoria.trim();
     if (nome === "" || addingCategoria) return;
     setAddingCategoria(true);
+    setCategoriaError(null);
     try {
       const supabase = getSupabaseBrowserClient();
       const { error: insertError } = await supabase
@@ -80,6 +85,9 @@ export function CategoriasPanel() {
         .insert({ nome });
       if (insertError) {
         console.error("Erro ao criar categoria:", insertError);
+        setCategoriaError(
+          "Não foi possível criar -- talvez já exista uma categoria com esse nome.",
+        );
       } else {
         setNovaCategoria("");
         await refresh();
@@ -120,6 +128,7 @@ export function CategoriasPanel() {
   async function handleAddSubcategoria(categoriaId: number) {
     const nome = (novaSubcategoria[categoriaId] ?? "").trim();
     if (nome === "") return;
+    setSubcategoriaError(null);
     try {
       const supabase = getSupabaseBrowserClient();
       const { error: insertError } = await supabase
@@ -127,6 +136,7 @@ export function CategoriasPanel() {
         .insert({ nome, categoria_id: categoriaId });
       if (insertError) {
         console.error("Erro ao criar subcategoria:", insertError);
+        setSubcategoriaError("Não foi possível criar a subcategoria.");
       } else {
         setNovaSubcategoria((prev) => ({ ...prev, [categoriaId]: "" }));
         setAddingSubcategoriaFor(null);
@@ -134,6 +144,7 @@ export function CategoriasPanel() {
       }
     } catch (err) {
       console.error("Erro inesperado ao criar subcategoria:", err);
+      setSubcategoriaError("Não foi possível criar a subcategoria.");
     }
   }
 
@@ -199,6 +210,11 @@ export function CategoriasPanel() {
           Categoria
         </button>
       </div>
+      {categoriaError && (
+        <p role="alert" className="mt-2 text-sm text-accent">
+          {categoriaError}
+        </p>
+      )}
 
       <div className="mt-6 space-y-4">
         {error ? (
@@ -240,45 +256,53 @@ export function CategoriasPanel() {
                 ))}
 
                 {addingSubcategoriaFor === categoria.categoria_id ? (
-                  <div className="flex gap-2 px-3 py-2">
-                    <input
-                      autoFocus
-                      type="text"
-                      value={novaSubcategoria[categoria.categoria_id] ?? ""}
-                      onChange={(event) =>
-                        setNovaSubcategoria((prev) => ({
-                          ...prev,
-                          [categoria.categoria_id]: event.target.value,
-                        }))
-                      }
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          handleAddSubcategoria(categoria.categoria_id);
+                  <div className="px-3 py-2">
+                    <div className="flex gap-2">
+                      <input
+                        autoFocus
+                        type="text"
+                        value={novaSubcategoria[categoria.categoria_id] ?? ""}
+                        onChange={(event) =>
+                          setNovaSubcategoria((prev) => ({
+                            ...prev,
+                            [categoria.categoria_id]: event.target.value,
+                          }))
                         }
-                        if (event.key === "Escape") {
-                          setAddingSubcategoriaFor(null);
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            handleAddSubcategoria(categoria.categoria_id);
+                          }
+                          if (event.key === "Escape") {
+                            setAddingSubcategoriaFor(null);
+                          }
+                        }}
+                        placeholder="Nome da subcategoria"
+                        aria-label="Nome da nova subcategoria"
+                        className="h-8 flex-1 rounded-lg border border-input-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAddSubcategoria(categoria.categoria_id)
                         }
-                      }}
-                      placeholder="Nome da subcategoria"
-                      aria-label="Nome da nova subcategoria"
-                      className="h-8 flex-1 rounded-lg border border-input-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleAddSubcategoria(categoria.categoria_id)
-                      }
-                      className="text-sm font-semibold text-primary hover:underline"
-                    >
-                      Salvar
-                    </button>
+                        className="text-sm font-semibold text-primary hover:underline"
+                      >
+                        Salvar
+                      </button>
+                    </div>
+                    {subcategoriaError && (
+                      <p role="alert" className="mt-1 text-xs text-accent">
+                        {subcategoriaError}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() =>
-                      setAddingSubcategoriaFor(categoria.categoria_id)
-                    }
+                    onClick={() => {
+                      setSubcategoriaError(null);
+                      setAddingSubcategoriaFor(categoria.categoria_id);
+                    }}
                     className="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-primary hover:underline"
                   >
                     <Plus className="h-3 w-3" aria-hidden />
