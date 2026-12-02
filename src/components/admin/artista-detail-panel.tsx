@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSafeHttpUrl } from "@/lib/safe-url";
 import { StatusBadge } from "@/components/admin/status-badge";
 
 type ArtistaDetail = {
@@ -32,7 +33,10 @@ type ArtistaDetail = {
 };
 
 type RedeSocial = { rede_social_id: number; plataforma: string; url: string };
-type CategoriaLink = { categoria: { nome: string } | null };
+type CategoriaLink = {
+  categoria_id: number;
+  categoria: { nome: string } | null;
+};
 type HistoricoItem = {
   historico_id: number;
   acao: string;
@@ -77,7 +81,7 @@ async function fetchArtistaDetail(
         .returns<RedeSocial[]>(),
       supabase
         .from("artista_categoria")
-        .select("categoria(nome)")
+        .select("categoria_id, categoria(nome)")
         .eq("artista_id", artistaId)
         .returns<CategoriaLink[]>(),
       supabase
@@ -378,9 +382,9 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
                   Nenhuma categoria selecionada.
                 </span>
               ) : (
-                categorias.map((item, index) => (
+                categorias.map((item) => (
                   <span
-                    key={index}
+                    key={item.categoria_id}
                     className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
                   >
                     {item.categoria?.nome ?? "–"}
@@ -401,17 +405,13 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
                 {artista.portfolio_url && (
                   <p>
                     <span className="text-muted-foreground">Portfólio: </span>
-                    <a href={artista.portfolio_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-                      {artista.portfolio_url}
-                    </a>
+                    <SafeLink url={artista.portfolio_url} />
                   </p>
                 )}
                 {artista.video_url && (
                   <p>
                     <span className="text-muted-foreground">Vídeo: </span>
-                    <a href={artista.video_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-                      {artista.video_url}
-                    </a>
+                    <SafeLink url={artista.video_url} />
                   </p>
                 )}
               </div>
@@ -425,9 +425,7 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
                 <ul className="mt-2 space-y-1 text-sm">
                   {redesSociais.map((rede) => (
                     <li key={rede.rede_social_id}>
-                      <a href={rede.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-                        {rede.url}
-                      </a>
+                      <SafeLink url={rede.url} />
                     </li>
                   ))}
                 </ul>
@@ -487,5 +485,27 @@ function Field({ label, value }: { label: string; value: string }) {
       </dt>
       <dd className="mt-1 text-sm text-foreground">{value}</dd>
     </div>
+  );
+}
+
+// Achado do gate de segurança: só renderiza como link clicável (<a href>)
+// quando o esquema é http/https -- esses valores são texto livre do
+// próprio artista no cadastro, sem CHECK de esquema no banco. Um valor como
+// "javascript:..." ainda é mostrado (o admin precisa ver o que foi
+// submetido), só não clicável.
+function SafeLink({ url }: { url: string }) {
+  if (!isSafeHttpUrl(url)) {
+    return <span className="text-foreground/80">{url}</span>;
+  }
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium text-primary hover:underline"
+    >
+      {url}
+    </a>
   );
 }

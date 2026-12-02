@@ -45,9 +45,15 @@ async function fetchBairros(): Promise<Bairro[] | null> {
   return data ?? [];
 }
 
+// Achado do gate de segurança (nit): `Number("")` já cai no `null` acima,
+// mas um valor não numérico que escape do `type="number"` do navegador
+// (ex. colar texto) virava `NaN` silenciosamente -- aqui também vira
+// `null` explícito em vez de deixar `NaN` seguir pro Supabase.
 function toNullableNumber(value: string): number | null {
   const trimmed = value.trim();
-  return trimmed === "" ? null : Number(trimmed);
+  if (trimmed === "") return null;
+  const parsed = Number(trimmed);
+  return Number.isNaN(parsed) ? null : parsed;
 }
 
 function espacoToFormValues(espaco: EspacoCultural): EspacoFormValues {
@@ -197,6 +203,7 @@ export function BairrosPanel() {
       setDeletingEspacoId(null);
       return;
     }
+    setDeletingEspacoId(null);
     await refresh();
   }
 

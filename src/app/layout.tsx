@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     siteName: "Arte Piracicaba",
     locale: "pt_BR",
     type: "website",
-    images: ["/images/artistas/hero.jpg"],
+    images: ["/images/hero.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Arte Piracicaba",
     description: SITE_DESCRIPTION,
-    images: ["/images/artistas/hero.jpg"],
+    images: ["/images/hero.jpg"],
   },
 };
 
