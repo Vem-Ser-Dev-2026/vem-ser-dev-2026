@@ -47,6 +47,15 @@ mensagem. Tente novamente.") ao tentar enviar. Isso é esperado nesta sessao
 e nao e bug desta implementacao -- cabe ao Fabio configurar as credenciais
 reais do projeto Supabase quando for o momento.
 
+## Env var adicional -- SEO (VSD26-22, nao e do Supabase)
+
+`src/app/sitemap.ts`, `src/app/robots.ts` e o `metadataBase` do layout raiz
+(`src/app/layout.tsx`) leem `NEXT_PUBLIC_SITE_URL` (via
+`src/lib/site-url.ts`) para montar URLs absolutas. Sem essa env var, usam
+`http://localhost:3000` como fallback -- correto em dev, mas errado em
+producao. Configurar na Vercel (Production e Preview) assim que o dominio
+real existir (depende da VSD26-5).
+
 ## Como aplicar a migration
 
 Duas formas, dependendo do que estiver disponivel quando alguem for aplicar:
