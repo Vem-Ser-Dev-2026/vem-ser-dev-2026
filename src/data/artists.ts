@@ -23,6 +23,33 @@ export type Artist = {
 };
 
 /**
+ * Dados de artista seguros para telas que listam vários artistas de uma vez
+ * (/artistas, /mapa). Sem `email`/`phone`: esses componentes são client-side
+ * e só precisam deles no perfil individual (/artistas/[slug]) — mandar o
+ * `Artist` completo pra lá embutiria e-mail/telefone de todo mundo no bundle
+ * (RSC payload), mesmo sem a tela exibir esse dado.
+ */
+export type ArtistSummary = Omit<Artist, "email" | "phone">;
+
+export function toArtistSummary(artist: Artist): ArtistSummary {
+  return {
+    slug: artist.slug,
+    name: artist.name,
+    category: artist.category,
+    neighborhood: artist.neighborhood,
+    bio: artist.bio,
+    bioLong: artist.bioLong,
+    image: artist.image,
+    portfolioImages: artist.portfolioImages,
+    featuredOnHome: artist.featuredOnHome,
+    instagram: artist.instagram,
+    specialties: artist.specialties,
+    services: artist.services,
+    availability: artist.availability,
+  };
+}
+
+/**
  * REIMPLEMENT: para os artistas com foto real (`image` preenchido), a mesma
  * imagem é repetida 4x em `portfolioImages` como placeholder do mosaico de
  * portfólio no perfil — não há fotos de portfólio reais disponíveis para

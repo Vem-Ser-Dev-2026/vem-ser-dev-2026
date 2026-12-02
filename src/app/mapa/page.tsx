@@ -3,7 +3,7 @@ import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CulturalMap } from "@/components/cultural-map";
-import { artists } from "@/data/artists";
+import { artists, toArtistSummary } from "@/data/artists";
 
 export const metadata: Metadata = {
   title: "Mapa Cultural | Arte Piracicaba",
@@ -31,7 +31,7 @@ export default function MapaPage() {
           </div>
         </section>
 
-        <CulturalMap artists={artists} />
+        <CulturalMap artists={artists.map(toArtistSummary)} />
       </main>
       <SiteFooter />
     </>

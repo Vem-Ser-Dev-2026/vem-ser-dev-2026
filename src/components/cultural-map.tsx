@@ -3,13 +3,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MapPin, Waves, X } from "lucide-react";
-import type { Artist } from "@/data/artists";
+import type { ArtistSummary } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
 import { FictionalDataBadge } from "@/components/fictional-data-badge";
 import { ARTIST_CATEGORIES } from "@/data/filters";
 
 type CulturalMapProps = {
-  artists: Artist[];
+  artists: ArtistSummary[];
 };
 
 const ALL_MAP_CATEGORIES_LABEL = "Todos";

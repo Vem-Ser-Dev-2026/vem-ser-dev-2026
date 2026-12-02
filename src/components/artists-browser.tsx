@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MapPin, Search, SlidersHorizontal } from "lucide-react";
-import type { Artist } from "@/data/artists";
+import type { ArtistSummary } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
 import {
   ALL_CATEGORIES_LABEL,
@@ -15,7 +15,7 @@ import {
 } from "@/data/filters";
 
 type ArtistsBrowserProps = {
-  artists: Artist[];
+  artists: ArtistSummary[];
 };
 
 /**
@@ -187,7 +187,7 @@ function FilterChip({
   );
 }
 
-function ArtistCard({ artist }: { artist: Artist }) {
+function ArtistCard({ artist }: { artist: ArtistSummary }) {
   return (
     <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
       <div className="relative aspect-[4/3]">

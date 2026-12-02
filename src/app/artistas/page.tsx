@@ -3,7 +3,7 @@ import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArtistsBrowser } from "@/components/artists-browser";
-import { artists } from "@/data/artists";
+import { artists, toArtistSummary } from "@/data/artists";
 
 export const metadata: Metadata = {
   title: "Encontre um Artista | Arte Piracicaba",
@@ -31,7 +31,7 @@ export default function ArtistasPage() {
           </div>
         </section>
 
-        <ArtistsBrowser artists={artists} />
+        <ArtistsBrowser artists={artists.map(toArtistSummary)} />
       </main>
       <SiteFooter />
     </>
