@@ -3,7 +3,8 @@ import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CulturalMap } from "@/components/cultural-map";
-import { artists, toArtistSummary } from "@/data/artists";
+import { toArtistSummary } from "@/data/artists";
+import { listArtistasPublicos } from "@/lib/supabase/artistas-publicos";
 
 export const metadata: Metadata = {
   title: "Mapa Cultural | Arte Piracicaba",
@@ -11,7 +12,13 @@ export const metadata: Metadata = {
     "Explore o mapa cultural de Piracicaba e descubra artistas de cada região clicando nos marcadores.",
 };
 
-export default function MapaPage() {
+// Busca artistas reais no Supabase em runtime -- mesma solução de
+// admin/(protected)/layout.tsx pra driblar o bloqueio do Cache Components.
+export const instant = false;
+
+export default async function MapaPage() {
+  const artists = await listArtistasPublicos();
+
   return (
     <>
       <AnnouncementBar />

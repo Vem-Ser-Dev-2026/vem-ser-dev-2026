@@ -16,25 +16,22 @@ import { ArtistPhoto } from "@/components/artist-photo";
 import { ContactCta } from "@/components/contact-cta";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { VideoPreview } from "@/components/video-preview";
-import { artists, type Artist } from "@/data/artists";
+import type { Artist } from "@/data/artists";
+import { getArtistaPublicoBySlug } from "@/lib/supabase/artistas-publicos";
 
 type ArtistPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-/**
- * Páginas estáticas geradas a partir dos slugs em `artists.ts` — tudo é
- * dado local nesta fase do projeto (sem Supabase ainda).
- */
-export function generateStaticParams() {
-  return artists.map((artist) => ({ slug: artist.slug }));
-}
+// Busca o artista real no Supabase em runtime -- mesma solução de
+// admin/(protected)/layout.tsx pra driblar o bloqueio do Cache Components.
+export const instant = false;
 
 export async function generateMetadata({
   params,
 }: ArtistPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const artist = artists.find((item) => item.slug === slug);
+  const artist = await getArtistaPublicoBySlug(slug);
   if (!artist) return {};
   return {
     title: `${artist.name} | Arte Piracicaba`,
@@ -47,6 +44,42 @@ function portfolioSlots(artist: Artist): (string | null)[] {
   return [null, null, null, null];
 }
 
+/**
+ * `email` nunca vem preenchido pra artista real (é a credencial de login,
+ * privada — ver src/lib/supabase/artistas-publicos.ts). `ContactCta` cai
+ * pra `mailto:` vazio quando não há telefone nem e-mail, o que gera um link
+ * quebrado -- aqui, sem telefone, usa o Instagram como contato alternativo
+ * antes de recorrer ao e-mail (que na prática nunca existe hoje).
+ */
+function PrimaryContactAction({
+  artist,
+  className,
+}: {
+  artist: Artist;
+  className: string;
+}) {
+  if (artist.phone || artist.email) {
+    return (
+      <ContactCta artist={artist} className={className}>
+        Entrar em contato
+      </ContactCta>
+    );
+  }
+  if (artist.instagram) {
+    return (
+      <a
+        href={`https://instagram.com/${artist.instagram}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        Entrar em contato
+      </a>
+    );
+  }
+  return null;
+}
+
 const contactButtonClassName =
   "flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-river px-7 text-base font-semibold text-white shadow-glow transition-transform hover:-translate-y-0.5";
 
@@ -57,7 +90,7 @@ export default async function ArtistProfilePage({
   params,
 }: ArtistPageProps) {
   const { slug } = await params;
-  const artist = artists.find((item) => item.slug === slug);
+  const artist = await getArtistaPublicoBySlug(slug);
 
   if (!artist) {
     notFound();
@@ -104,9 +137,10 @@ export default async function ArtistProfilePage({
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <ContactCta artist={artist} className={contactButtonClassName}>
-                  Entrar em contato
-                </ContactCta>
+                <PrimaryContactAction
+                  artist={artist}
+                  className={contactButtonClassName}
+                />
                 <ShareProfileButton
                   artistName={artist.name}
                   className={shareButtonClassName}
@@ -142,21 +176,23 @@ export default async function ArtistProfilePage({
                 </div>
               </section>
 
-              <section>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Serviços
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {artist.services.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full border border-border px-4 py-1.5 text-sm font-medium text-foreground"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </section>
+              {artist.services.length > 0 && (
+                <section>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Serviços
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {artist.services.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-full border border-border px-4 py-1.5 text-sm font-medium text-foreground"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <section>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -196,33 +232,39 @@ export default async function ArtistProfilePage({
                 Contato
               </h2>
               <ul className="mt-4 space-y-3 text-sm text-foreground/90">
-                <li className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  {artist.email}
-                </li>
-                <li className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  {artist.phone}
-                </li>
-                <li className="flex items-center gap-3">
-                  <AtSign className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  @{artist.instagram}
-                </li>
-                <li className="flex items-center gap-3">
-                  <Calendar
-                    className="h-4 w-4 text-muted-foreground"
-                    aria-hidden
-                  />
-                  {artist.availability}
-                </li>
+                {artist.email && (
+                  <li className="flex items-center gap-3">
+                    <Mail className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    {artist.email}
+                  </li>
+                )}
+                {artist.phone && (
+                  <li className="flex items-center gap-3">
+                    <Phone className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    {artist.phone}
+                  </li>
+                )}
+                {artist.instagram && (
+                  <li className="flex items-center gap-3">
+                    <AtSign className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    @{artist.instagram}
+                  </li>
+                )}
+                {artist.availability && (
+                  <li className="flex items-center gap-3">
+                    <Calendar
+                      className="h-4 w-4 text-muted-foreground"
+                      aria-hidden
+                    />
+                    {artist.availability}
+                  </li>
+                )}
               </ul>
 
-              <ContactCta
+              <PrimaryContactAction
                 artist={artist}
                 className={`mt-6 w-full ${contactButtonClassName}`}
-              >
-                Entrar em contato
-              </ContactCta>
+              />
             </aside>
           </div>
         </div>

@@ -3,7 +3,8 @@ import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArtistsBrowser } from "@/components/artists-browser";
-import { artists, toArtistSummary } from "@/data/artists";
+import { toArtistSummary } from "@/data/artists";
+import { listArtistasPublicos } from "@/lib/supabase/artistas-publicos";
 
 export const metadata: Metadata = {
   title: "Encontre um Artista | Arte Piracicaba",
@@ -11,7 +12,14 @@ export const metadata: Metadata = {
     "Filtre por categoria, região e tipo de serviço para encontrar artistas e talentos culturais de Piracicaba.",
 };
 
-export default function ArtistasPage() {
+// Busca artistas reais no Supabase em runtime -- com Cache Components isso
+// bloqueia o prerender estático a menos que a rota vire dinâmica (mesma
+// solução já usada em admin/(protected)/layout.tsx).
+export const instant = false;
+
+export default async function ArtistasPage() {
+  const artists = await listArtistasPublicos();
+
   return (
     <>
       <AnnouncementBar />

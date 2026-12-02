@@ -5,7 +5,6 @@ import Link from "next/link";
 import { MapPin, Waves, X } from "lucide-react";
 import type { ArtistSummary } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
-import { FictionalDataBadge } from "@/components/fictional-data-badge";
 import { ARTIST_CATEGORIES } from "@/data/filters";
 
 type CulturalMapProps = {
@@ -64,26 +63,22 @@ export function CulturalMap({ artists }: CulturalMapProps) {
   return (
     <section className="bg-background py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+          <CategoryChip
+            active={category === ALL_MAP_CATEGORIES_LABEL}
+            onClick={() => handleCategoryChange(ALL_MAP_CATEGORIES_LABEL)}
+          >
+            {ALL_MAP_CATEGORIES_LABEL}
+          </CategoryChip>
+          {ARTIST_CATEGORIES.map((option) => (
             <CategoryChip
-              active={category === ALL_MAP_CATEGORIES_LABEL}
-              onClick={() => handleCategoryChange(ALL_MAP_CATEGORIES_LABEL)}
+              key={option}
+              active={category === option}
+              onClick={() => handleCategoryChange(option)}
             >
-              {ALL_MAP_CATEGORIES_LABEL}
+              {option}
             </CategoryChip>
-            {ARTIST_CATEGORIES.map((option) => (
-              <CategoryChip
-                key={option}
-                active={category === option}
-                onClick={() => handleCategoryChange(option)}
-              >
-                {option}
-              </CategoryChip>
-            ))}
-          </div>
-
-          <FictionalDataBadge />
+          ))}
         </div>
 
         <div className="relative mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-secondary/60 shadow-lift sm:aspect-[16/9]">

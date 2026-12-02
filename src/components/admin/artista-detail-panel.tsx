@@ -134,6 +134,7 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
     "idle",
   );
   const [actionWarning, setActionWarning] = useState<string | null>(null);
+  const [credenciadoLoading, setCredenciadoLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -235,6 +236,30 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
     } catch (err) {
       console.error("Erro inesperado ao registrar decisão:", err);
       setActionStatus("error");
+    }
+  }
+
+  // "Credenciado" decide quem aparece em "Talentos em destaque" na home
+  // (ver `featuredOnHome` em src/lib/supabase/artistas-publicos.ts) -- por
+  // isso vira um toggle editável aqui, não só um campo de leitura.
+  async function toggleCredenciado() {
+    if (!artista || credenciadoLoading) return;
+    setCredenciadoLoading(true);
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const novoValor = !artista.credenciado;
+      const { error } = await supabase
+        .from("artista")
+        .update({ credenciado: novoValor })
+        .eq("artista_id", artista.artista_id);
+
+      if (error) {
+        console.error("Erro ao atualizar credenciado:", error);
+        return;
+      }
+      setArtista({ ...artista, credenciado: novoValor });
+    } finally {
+      setCredenciadoLoading(false);
     }
   }
 
@@ -407,7 +432,26 @@ export function ArtistaDetailPanel({ artistaId }: { artistaId: number }) {
               <Field label="Especialidades" value={artista.especialidades ?? "–"} />
               <Field label="Disponibilidade" value={artista.disponibilidade ?? "–"} />
               <Field label="Atende público infantil" value={artista.atende_publico_infantil ? "Sim" : "Não"} />
-              <Field label="Credenciado" value={artista.credenciado ? "Sim" : "Não"} />
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Credenciado
+                </dt>
+                <dd className="mt-1">
+                  <button
+                    type="button"
+                    onClick={toggleCredenciado}
+                    disabled={credenciadoLoading}
+                    aria-pressed={artista.credenciado}
+                    className={`flex h-8 items-center justify-center rounded-full px-4 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                      artista.credenciado
+                        ? "bg-primary text-primary-foreground"
+                        : "border border-border bg-card text-foreground hover:bg-secondary/60"
+                    }`}
+                  >
+                    {artista.credenciado ? "Sim — em destaque na home" : "Não"}
+                  </button>
+                </dd>
+              </div>
             </dl>
 
             {(artista.portfolio_url || artista.video_url) && (

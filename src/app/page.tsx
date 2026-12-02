@@ -7,6 +7,12 @@ import { FeaturedArtistsSection } from "@/components/sections/featured-artists-s
 import { BenefitsSection } from "@/components/sections/benefits-section";
 import { ConnectionSection } from "@/components/sections/connection-section";
 
+// "Talentos em destaque" busca artistas reais no Supabase em runtime -- com
+// Cache Components, isso bloqueia o prerender estático da rota a menos que
+// a rota vire explicitamente dinâmica (mesma solução já usada em
+// admin/(protected)/layout.tsx para o mesmo tipo de bloqueio).
+export const instant = false;
+
 export default function Home() {
   return (
     <>

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import {
+  CalendarDays,
   ExternalLink,
+  Info,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -20,6 +22,8 @@ const ADMIN_NAV = [
   { label: "Mensagens", href: "/admin/mensagens", icon: Mail },
   { label: "Categorias", href: "/admin/categorias", icon: Tags },
   { label: "Bairros", href: "/admin/bairros", icon: MapPin },
+  { label: "Eventos", href: "/admin/eventos", icon: CalendarDays },
+  { label: "Página Sobre", href: "/admin/sobre", icon: Info },
 ];
 
 type AdminShellProps = {

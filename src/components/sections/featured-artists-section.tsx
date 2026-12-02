@@ -1,8 +1,13 @@
 import Link from "next/link";
-import { artists } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
+import { listArtistasPublicos } from "@/lib/supabase/artistas-publicos";
 
-export function FeaturedArtistsSection() {
+export async function FeaturedArtistsSection() {
+  const artists = await listArtistasPublicos();
+  const featured = artists.filter((artist) => artist.featuredOnHome);
+
+  if (featured.length === 0) return null;
+
   return (
     <section className="bg-secondary/50 py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -11,10 +16,6 @@ export function FeaturedArtistsSection() {
             <h2 className="font-heading text-4xl font-bold text-foreground">
               Talentos em destaque
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              <span className="text-accent">●</span> Dados fictícios —
-              protótipo para demonstração
-            </p>
           </div>
 
           <Link
@@ -26,9 +27,7 @@ export function FeaturedArtistsSection() {
         </div>
 
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {artists
-            .filter((artist) => artist.featuredOnHome)
-            .map((artist) => (
+          {featured.map((artist) => (
               <div
                 key={artist.slug}
                 className="group overflow-hidden rounded-3xl border border-border bg-card shadow-soft"
