@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MapPin, Waves, X } from "lucide-react";
 import type { Artist } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
+import { FictionalDataBadge } from "@/components/fictional-data-badge";
 import { ARTIST_CATEGORIES } from "@/data/filters";
 
 type CulturalMapProps = {
@@ -82,10 +83,7 @@ export function CulturalMap({ artists }: CulturalMapProps) {
             ))}
           </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/15 px-4 py-1.5 text-xs font-semibold text-accent">
-            <span aria-hidden>•</span>
-            Dados fictícios — protótipo para demonstração
-          </span>
+          <FictionalDataBadge />
         </div>
 
         <div className="relative mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-secondary/60 shadow-lift sm:aspect-[16/9]">
