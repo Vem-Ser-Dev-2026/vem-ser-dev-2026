@@ -156,6 +156,22 @@ function contaCriadaErrorMessage(enderecoEmail: string): string {
   return `Sua conta foi criada, mas não conseguimos salvar seu cadastro agora. Entre em contato conosco informando o e-mail ${enderecoEmail} para resolvermos manualmente.`;
 }
 
+// Mitigação sem infra nova para o mesmo cenário (VSD26-19): quem já caiu no
+// caso acima (conta criada, cadastro não salvo) e tenta de novo com o mesmo
+// e-mail recebe do signUp um erro de "e-mail já cadastrado" -- sem esta
+// checagem, essa pessoa só veria a GENERIC_ERROR_MESSAGE, sem entender por
+// que nem o que fazer, e tentaria de novo indefinidamente.
+function isEmailJaCadastradoError(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === "user_already_exists" ||
+    (error.message ?? "").toLowerCase().includes("already registered")
+  );
+}
+
+function emailJaCadastradoErrorMessage(enderecoEmail: string): string {
+  return `Este e-mail (${enderecoEmail}) já tem uma conta criada. Se você já tentou se cadastrar antes e não recebeu confirmação, entre em contato conosco informando esse e-mail para resolvermos manualmente.`;
+}
+
 function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
 }
@@ -271,6 +287,11 @@ export function RegistrationForm() {
 
       if (signUpError) {
         console.error("Erro no signUp:", signUpError);
+        setErrorMessage(
+          isEmailJaCadastradoError(signUpError)
+            ? emailJaCadastradoErrorMessage(email)
+            : GENERIC_ERROR_MESSAGE
+        );
         setStatus("error");
         return;
       }
