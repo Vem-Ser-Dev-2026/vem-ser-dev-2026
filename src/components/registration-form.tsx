@@ -590,7 +590,7 @@ export function RegistrationForm() {
               name="nome_artistico"
               type="text"
               required
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -606,7 +606,7 @@ export function RegistrationForm() {
               name="nome_completo"
               type="text"
               required
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -622,7 +622,7 @@ export function RegistrationForm() {
               name="email"
               type="email"
               required
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -640,7 +640,7 @@ export function RegistrationForm() {
               type="password"
               required
               minLength={8}
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -656,14 +656,14 @@ export function RegistrationForm() {
               name="telefone"
               type="tel"
               required
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
             {/* Decisão 3: visibilidade pública do telefone. */}
             <label className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
               <input
                 type="checkbox"
                 name="telefone_publico"
-                className="h-4 w-4 rounded border-border"
+                className="h-4 w-4 rounded border-input-border"
               />
               Tornar meu telefone visível publicamente no meu perfil
             </label>
@@ -681,7 +681,7 @@ export function RegistrationForm() {
               name="categoria"
               required
               defaultValue=""
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             >
               <option value="" disabled>
                 Selecione
@@ -706,7 +706,7 @@ export function RegistrationForm() {
               name="bairro"
               required
               defaultValue=""
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             >
               <option value="" disabled>
                 Selecione
@@ -734,7 +734,7 @@ export function RegistrationForm() {
                   value="pessoa_fisica"
                   checked={tipoAgente === "pessoa_fisica"}
                   onChange={() => setTipoAgente("pessoa_fisica")}
-                  className="h-4 w-4 border-border"
+                  className="h-4 w-4 border-input-border"
                 />
                 Pessoa física
               </label>
@@ -745,7 +745,7 @@ export function RegistrationForm() {
                   value="pessoa_juridica"
                   checked={tipoAgente === "pessoa_juridica"}
                   onChange={() => setTipoAgente("pessoa_juridica")}
-                  className="h-4 w-4 border-border"
+                  className="h-4 w-4 border-input-border"
                 />
                 Pessoa jurídica
               </label>
@@ -767,7 +767,7 @@ export function RegistrationForm() {
                 inputMode="numeric"
                 required
                 placeholder="Somente números"
-                className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+                className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
               />
             </div>
           ) : (
@@ -785,7 +785,7 @@ export function RegistrationForm() {
                 inputMode="numeric"
                 required
                 placeholder="Somente números"
-                className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+                className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
               />
             </div>
           )}
@@ -809,7 +809,7 @@ export function RegistrationForm() {
             id="resumo"
             name="resumo"
             rows={4}
-            className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+            className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
           />
         </div>
 
@@ -825,7 +825,7 @@ export function RegistrationForm() {
               id="especialidades"
               name="especialidades"
               type="text"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -840,7 +840,7 @@ export function RegistrationForm() {
               id="redes_sociais"
               name="redes_sociais"
               type="text"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -855,7 +855,7 @@ export function RegistrationForm() {
               id="portfolio_url"
               name="portfolio_url"
               type="url"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -870,7 +870,7 @@ export function RegistrationForm() {
               id="video_url"
               name="video_url"
               type="url"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -885,7 +885,7 @@ export function RegistrationForm() {
               id="disponibilidade"
               name="disponibilidade"
               defaultValue=""
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             >
               <option value="">Prefiro não informar</option>
               {DISPONIBILIDADE_OPTIONS.map((opcao) => (
@@ -907,7 +907,7 @@ export function RegistrationForm() {
               id="drt"
               name="drt"
               type="text"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -923,7 +923,7 @@ export function RegistrationForm() {
               name="tempo_atuacao_anos"
               type="number"
               min={0}
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -932,7 +932,7 @@ export function RegistrationForm() {
               <input
                 type="checkbox"
                 name="atende_publico_infantil"
-                className="h-4 w-4 rounded border-border"
+                className="h-4 w-4 rounded border-input-border"
               />
               Atende público infantil?
             </label>
@@ -960,7 +960,7 @@ export function RegistrationForm() {
               type="file"
               accept="image/*"
               ref={fotoInputRef}
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -978,7 +978,7 @@ export function RegistrationForm() {
               accept="image/*"
               multiple
               ref={trabalhosInputRef}
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+              className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
         </div>
@@ -991,7 +991,7 @@ export function RegistrationForm() {
             type="checkbox"
             name="declaracao_veracidade"
             required
-            className="mt-0.5 h-4 w-4 rounded border-border"
+            className="mt-0.5 h-4 w-4 rounded border-input-border"
           />
           Declaro que as informações fornecidas são verdadeiras.
         </label>
@@ -1000,7 +1000,7 @@ export function RegistrationForm() {
             type="checkbox"
             name="aceite_lgpd"
             required
-            className="mt-0.5 h-4 w-4 rounded border-border"
+            className="mt-0.5 h-4 w-4 rounded border-input-border"
           />
           Li e aceito os termos de uso e o tratamento dos meus dados conforme
           a LGPD.

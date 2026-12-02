@@ -19,6 +19,15 @@
   --border: oklch(0.91 0.02 252);
   --muted-foreground: oklch(0.52 0.03 258);
 
+  /* VSD26-23: `--border` (acima) é claro demais para servir de contorno de
+     campo de formulário -- medido em ~1.2:1 contra os fundos onde aparece,
+     bem abaixo do mínimo de 3:1 que o WCAG 2.1 SC 1.4.11 exige pra contorno
+     de componente de interface (diferente de borda decorativa de card, que
+     não é um "componente de UI" pro critério). Token separado, usado só em
+     input/select/textarea/checkbox/radio -- as bordas decorativas (cards,
+     fieldsets) continuam com `--border`, sem mudar a aparência visual ali. */
+  --input-border: oklch(0.65 0.03 258);
+
   --ink: oklch(0.24 0.08 262);
   --ink-foreground: oklch(0.97 0.01 250);
 
@@ -45,6 +54,7 @@
   --color-card-foreground: var(--card-foreground);
 
   --color-border: var(--border);
+  --color-input-border: var(--input-border);
   --color-muted-foreground: var(--muted-foreground);
 
   --color-ink: var(--ink);

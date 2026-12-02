@@ -136,7 +136,7 @@ export function ContactForm() {
           name="nome"
           type="text"
           required
-          className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+          className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
         />
       </div>
 
@@ -152,7 +152,7 @@ export function ContactForm() {
           name="email"
           type="email"
           required
-          className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+          className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
         />
       </div>
 
@@ -167,7 +167,7 @@ export function ContactForm() {
           id="tipo"
           name="tipo"
           defaultValue="artista"
-          className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+          className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
         >
           <option value="artista">Sou artista</option>
           <option value="empresa">Sou de empresa</option>
@@ -188,7 +188,7 @@ export function ContactForm() {
           name="mensagem"
           required
           rows={5}
-          className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
+          className="mt-1.5 w-full rounded-xl border border-input-border bg-background px-4 py-2.5 text-base text-foreground outline-none focus:border-primary"
         />
       </div>
 
