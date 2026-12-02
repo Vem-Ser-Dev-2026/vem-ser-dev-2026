@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type SubmitStatus = "idle" | "loading" | "success" | "error";
@@ -25,9 +25,22 @@ type SubmitStatus = "idle" | "loading" | "success" | "error";
 // no Supabase, feedback inline de loading/sucesso/erro passa a ser
 // necessário -- não é desvio do protótipo, é preencher uma lacuna que ele
 // não tinha como ter.
+// Abaixo deste tempo (ms) desde a renderização do formulário, um submit é
+// tratado como bot: nenhum humano preenche nome/e-mail/mensagem mais rápido
+// que isso. Mitigação só client-side (honeypot + tempo mínimo) -- suficiente
+// contra bots genéricos de formulário, não contra um ataque dedicado; isso
+// fica registrado como limitação conhecida (VSD26-18).
+const MIN_SUBMIT_DELAY_MS = 1500;
+
 export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<SubmitStatus>("idle");
+  // Lido no efeito (não direto no render) para o Next.js não tentar
+  // congelar `Date.now()` como valor estático do prerender desta página.
+  const renderedAtRef = useRef<number | null>(null);
+  useEffect(() => {
+    renderedAtRef.current = Date.now();
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,9 +52,26 @@ export function ContactForm() {
     // um duplo-submit viraria 2 linhas idênticas no banco sem detecção.
     if (status === "loading") return;
 
+    const formData = new FormData(event.currentTarget);
+
+    // Honeypot: campo escondido visualmente e de leitores de tela, que só um
+    // bot preenche. E submit "rápido demais" é o outro sinal clássico de
+    // preenchimento automatizado. Em ambos os casos, finge sucesso sem
+    // inserir nada -- não dá ao bot um sinal de que foi bloqueado.
+    const honeypot = String(formData.get("empresa_site") ?? "").trim();
+    const elapsed =
+      renderedAtRef.current === null
+        ? Infinity
+        : Date.now() - renderedAtRef.current;
+    const tooFast = elapsed < MIN_SUBMIT_DELAY_MS;
+    if (honeypot !== "" || tooFast) {
+      setStatus("success");
+      formRef.current?.reset();
+      return;
+    }
+
     setStatus("loading");
 
-    const formData = new FormData(event.currentTarget);
     const nome = String(formData.get("nome") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim();
     const tipo = String(formData.get("tipo") ?? "artista");
@@ -78,6 +108,22 @@ export function ContactForm() {
       onSubmit={handleSubmit}
       className="space-y-5 rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8"
     >
+      {/* Honeypot: fora da tela e fora da ordem de tabulação/leitura por
+          leitor de tela -- só um bot preenche este campo. */}
+      <div
+        aria-hidden="true"
+        className="absolute h-0 w-0 overflow-hidden opacity-0"
+      >
+        <label htmlFor="empresa_site">Não preencher este campo</label>
+        <input
+          id="empresa_site"
+          name="empresa_site"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
+
       <div>
         <label
           htmlFor="nome"
