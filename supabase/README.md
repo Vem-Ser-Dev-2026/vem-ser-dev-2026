@@ -1,12 +1,28 @@
 # Supabase - Vem Ser Dev 2026
 
-## Estado atual desta sessao
+## Estado atual (atualizado em 02/12/2026)
 
-Este projeto ainda NAO tem o Supabase CLI linkado a um projeto remoto nesta
-sessao (sem `.env.local`, sem `supabase link`, sem credenciais). As migrations
-em `supabase/migrations/0001_init_cadastro_artista.sql` e
-`supabase/migrations/0002_contato.sql` foram geradas e validadas apenas como
-arquivo - nenhuma das duas foi aplicada em nenhum banco real.
+As 4 migrations (`0001` a `0004`) ja foram aplicadas de verdade no projeto
+Supabase `vemserdev2026` (org "Vem Ser Dev 2026"), coladas uma a uma no SQL
+Editor do dashboard (sem `supabase link`/CLI nesta sessao). `.env.local`
+local ja aponta pra esse projeto. O papel admin ja foi seedado
+(`perfil.descricao = 'admin'`) e uma conta de teste foi vinculada a ele pra
+validar a area administrativa.
+
+**Achado real durante esse teste, ja corrigido no banco e no arquivo
+`0001_init_cadastro_artista.sql`:** a policy `usuario_insert_owner` tinha uma
+referencia de coluna ambigua (`perfil_id` dentro do subselect resolvia pra
+`perfil.perfil_id` em vez de `usuario.perfil_id`), virando uma tautologia que
+passou a bloquear (403) TODO cadastro novo assim que a linha admin foi
+seedada. Ver o comentario no proprio SQL pra o detalhe completo. Se este
+arquivo for reaplicado do zero em outro projeto Supabase, a versao corrigida
+ja esta nele -- nao precisa de passo manual extra.
+
+Tambem foi desligado o toggle **"Confirm email"** (Authentication > Sign In /
+Providers) neste projeto, por decisao do Fabio -- sem isso, o plano gratuito
+bloqueava novos cadastros rapido (rate limit de e-mail de confirmacao). Se
+este projeto evoluir pra producao de verdade, vale reavaliar se confirmacao
+de e-mail deveria voltar a ficar ligada.
 
 ## Migration 0002 - contato_mensagem (VSD26-15, /contato)
 

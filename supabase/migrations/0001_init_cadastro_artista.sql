@@ -434,6 +434,21 @@ create policy "usuario_select_owner" on public.usuario
   to authenticated
   using (auth.uid() = usuario_id);
 
+-- BUG REAL (encontrado em producao, 02/12/2026, ao testar o cadastro com o
+-- banco de verdade pela primeira vez): a versao original desta policy tinha
+-- "where p.perfil_id = perfil_id" -- o "perfil_id" do lado direito e
+-- AMBIGUO entre a coluna de public.perfil (a tabela do subselect, aliased
+-- "p") e a coluna da propria public.usuario (a linha sendo inserida, alvo
+-- do WITH CHECK). O Postgres resolve essa ambiguidade pelo escopo mais
+-- interno -- ou seja, resolvia para "p.perfil_id", virando
+-- "p.perfil_id = p.perfil_id" (sempre verdadeiro) em vez de comparar com o
+-- perfil_id sendo inserido. Resultado: o EXISTS verificava se existia
+-- QUALQUER linha admin em public.perfil (sempre existe, apos o papel admin
+-- ser seedado), nao se o PRORPIO cadastro apontava pra ela -- bloqueando
+-- (403) todo INSERT em usuario, nao so os que tentassem se autoatribuir
+-- admin. So nao foi detectado antes porque nenhuma linha com
+-- descricao='admin' existia em perfil ate esse teste. Corrigido qualificando
+-- explicitamente o lado da linha sendo inserida como "usuario.perfil_id".
 create policy "usuario_insert_owner" on public.usuario
   for insert
   to authenticated
@@ -441,7 +456,7 @@ create policy "usuario_insert_owner" on public.usuario
     auth.uid() = usuario_id
     and not exists (
       select 1 from public.perfil p
-      where p.perfil_id = perfil_id
+      where p.perfil_id = usuario.perfil_id
         and p.descricao ilike 'admin'
     )
   );
