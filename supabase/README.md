@@ -3,9 +3,49 @@
 ## Estado atual desta sessao
 
 Este projeto ainda NAO tem o Supabase CLI linkado a um projeto remoto nesta
-sessao (sem `.env.local`, sem `supabase link`, sem credenciais). A migration
-em `supabase/migrations/0001_init_cadastro_artista.sql` foi gerada e validada
-apenas como arquivo - ela nao foi aplicada em nenhum banco real.
+sessao (sem `.env.local`, sem `supabase link`, sem credenciais). As migrations
+em `supabase/migrations/0001_init_cadastro_artista.sql` e
+`supabase/migrations/0002_contato.sql` foram geradas e validadas apenas como
+arquivo - nenhuma das duas foi aplicada em nenhum banco real.
+
+## Migration 0002 - contato_mensagem (VSD26-15, /contato)
+
+Tabela `public.contato_mensagem`, que guarda as mensagens enviadas pelo
+formulario publico de `/contato`. RLS habilitado:
+
+- **INSERT** liberado para `anon` e `authenticated` (`with check (true)`) --
+  e um formulario de contato aberto, sem login.
+- **SELECT/UPDATE/DELETE** restrito a admin, via a funcao `public.is_admin()`
+  ja criada na migration 0001 (reaproveitada, nao redefinida aqui).
+- Nao existe NENHUMA leitura publica -- diferente do cadastro de artista
+  (que tem a view `artista_publico`), uma mensagem de contato e 100% privada
+  mesmo para quem a enviou.
+
+### Env vars novas necessarias (frontend, VSD26-15)
+
+A partir desta história, o formulario de `/contato`
+(`src/components/contact-form.tsx`) usa um client Supabase do navegador
+(`src/lib/supabase/client.ts`, via `@supabase/supabase-js`) para inserir
+direto na tabela `contato_mensagem`. Para isso funcionar de verdade (em
+dev local e em produção), o Fabio precisa configurar duas env vars:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+Onde configurar:
+
+1. **Local**: criar/editar `.env.local` (na raiz do projeto, fora do git)
+   com essas duas chaves, apontando para o projeto Supabase real.
+2. **Vercel**: Project Settings -> Environment Variables -> adicionar as
+   duas chaves (ambiente Production e Preview, no mínimo).
+
+Enquanto essas env vars nao existirem, o formulario de `/contato` continua
+renderizando normalmente (nada disso é exigido em build-time -- o client
+Supabase so e construido em runtime, no clique do botao "Enviar mensagem").
+O usuario so veria a mensagem genérica de erro ("Não foi possível enviar sua
+mensagem. Tente novamente.") ao tentar enviar. Isso é esperado nesta sessao
+e nao e bug desta implementacao -- cabe ao Fabio configurar as credenciais
+reais do projeto Supabase quando for o momento.
 
 ## Como aplicar a migration
 
