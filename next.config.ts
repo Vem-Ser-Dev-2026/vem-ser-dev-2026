@@ -23,6 +23,21 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // VSD26-34 -- headers de seguranca basicos, aplicados a toda rota. Nao
+  // dependem de nenhum dado por pagina, entao ficam fixos aqui em vez de em
+  // cada route handler.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

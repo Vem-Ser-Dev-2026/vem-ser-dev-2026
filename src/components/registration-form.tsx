@@ -92,18 +92,15 @@ import { ARTIST_CATEGORIES, ARTIST_NEIGHBORHOODS } from "@/data/filters";
 //      "Cadastro salvo, mas não foi possível enviar as imagens agora — você
 //      pode adicionar depois."
 //
-// GAP NOVO (encontrado agora, fora da lista 1-12, sinalizado para
-// Chun-Li/Zangief/Fábio): "Imagens dos trabalhos" (upload múltiplo, Bloco 3)
-// não tem NENHUMA coluna/tabela de persistência no schema -- `artista` só
-// tem `foto_path` (singular, para a foto de perfil). Implementamos o input
-// e o upload para o Storage mesmo assim (path
-// `artistas/{artista_id}/trabalhos/{indice}-{nome-do-arquivo}`), tratado
-// como "melhor esforço" igual à foto de perfil -- mas os paths enviados NÃO
-// são gravados em lugar nenhum hoje (não existe `artista.imagens_trabalho`
-// nem uma tabela `artista_imagem`). Os arquivos ficam no bucket, mas a
-// aplicação não tem como listar/exibi-los de volta até existir uma
-// migration nova para isso. Limite de 10 arquivos aplicado no cliente
-// (arquivos excedentes são descartados, com aviso).
+// 13. "Imagens dos trabalhos" (upload múltiplo, Bloco 3) -- gap fechado na
+//    VSD26 que fecha os últimos gaps do cadastro (ver
+//    supabase/migrations/0009_artista_servicos_e_portfolio.sql). O upload
+//    para o Storage (path
+//    `artistas/{artista_id}/trabalhos/{indice}-{nome-do-arquivo}`) agora é
+//    seguido de um insert em `artista_imagem_trabalho` (artista_id, path,
+//    ordem) para cada arquivo enviado com sucesso -- mesmo tratamento
+//    "melhor esforço" que o resto do Bloco 3 (falha no insert soma ao
+//    mesmo aviso que falha de upload, não derruba o cadastro).
 // =============================================================================
 
 type SubmitStatus =
@@ -153,7 +150,7 @@ const GENERIC_ERROR_MESSAGE =
 // server-side com chave de admin, que não pode rodar no client -- fora de
 // escopo de hoje, virou item de backlog separado (VSD26-19).
 function contaCriadaErrorMessage(enderecoEmail: string): string {
-  return `Sua conta foi criada, mas não conseguimos salvar seu cadastro agora. Entre em contato conosco informando o e-mail ${enderecoEmail} para resolvermos manualmente.`;
+  return `Sua conta foi criada, mas não conseguimos salvar seu cadastro agora. Você pode tentar se cadastrar novamente (se preferir, com outro e-mail) ou entrar em contato conosco informando o e-mail ${enderecoEmail} para resolvermos manualmente.`;
 }
 
 // Mitigação sem infra nova para o mesmo cenário (VSD26-19): quem já caiu no
@@ -242,8 +239,35 @@ export function RegistrationForm() {
       return;
     }
 
+    // Declarado fora do try/catch (não com `const` dentro dele) porque o
+    // `catch` geral mais abaixo também precisa chamar `signOut` quando
+    // `contaCriada` for true -- uma function declaration dentro de um bloco
+    // `try` não fica visível no `catch` correspondente (blocos são escopos
+    // próprios), e o client só é criado dentro do `try` (pode lançar se as
+    // env vars do Supabase não estiverem configuradas).
+    let supabase: ReturnType<typeof getSupabaseBrowserClient> | undefined;
+
+    // VSD26-19 (versão pragmática, sem service-role/nova migration): se o
+    // cadastro falhar depois do signUp já ter criado a conta, a pessoa
+    // ficaria autenticada "pela metade" (login existe, artista não) --
+    // aqui encerramos a sessão antes de mostrar o erro, pra não deixá-la
+    // nesse estado quebrado.
+    async function falharComContaCriada() {
+      if (supabase) {
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) {
+          console.error(
+            "Erro ao encerrar sessão de conta órfã (signUp ok, cadastro falhou):",
+            signOutError
+          );
+        }
+      }
+      setErrorMessage(contaCriadaErrorMessage(email));
+      setStatus("error");
+    }
+
     try {
-      const supabase = getSupabaseBrowserClient();
+      supabase = getSupabaseBrowserClient();
 
       // Resolve categoria_id/bairro_id ANTES de criar a conta de login --
       // se a migration 0003 (seed de categoria/bairro) ainda não tiver sido
@@ -321,8 +345,7 @@ export function RegistrationForm() {
           "Falha ao resolver perfil_id default 'artista' (migration 0003 aplicada?):",
           perfilError
         );
-        setErrorMessage(contaCriadaErrorMessage(email));
-        setStatus("error");
+        await falharComContaCriada();
         return;
       }
 
@@ -335,8 +358,7 @@ export function RegistrationForm() {
 
       if (usuarioError) {
         console.error("Erro ao inserir usuario:", usuarioError);
-        setErrorMessage(contaCriadaErrorMessage(email));
-        setStatus("error");
+        await falharComContaCriada();
         return;
       }
 
@@ -370,8 +392,7 @@ export function RegistrationForm() {
 
       if (artistaError || !artistaRow) {
         console.error("Erro ao inserir artista:", artistaError);
-        setErrorMessage(contaCriadaErrorMessage(email));
-        setStatus("error");
+        await falharComContaCriada();
         return;
       }
 
@@ -385,8 +406,7 @@ export function RegistrationForm() {
 
       if (categoriaLinkError) {
         console.error("Erro ao vincular categoria:", categoriaLinkError);
-        setErrorMessage(contaCriadaErrorMessage(email));
-        setStatus("error");
+        await falharComContaCriada();
         return;
       }
 
@@ -414,7 +434,7 @@ export function RegistrationForm() {
         }
       }
 
-      // Passo 7 -- imagens (decisão 12 + gap novo documentado no topo do
+      // Passo 7 -- imagens (decisão 12 + item 13 documentado no topo do
       // arquivo). Erro de upload nunca derruba o cadastro.
       let imagemFalhou = false;
 
@@ -474,10 +494,6 @@ export function RegistrationForm() {
 
         const path = `artistas/${artistaId}/trabalhos/${i}-${file.name}`;
 
-        // GAP: o path do upload não é persistido em nenhuma tabela/coluna
-        // hoje (ver comentário no topo do arquivo) -- o arquivo sobe para o
-        // Storage, mas a aplicação ainda não tem como relacioná-lo de
-        // volta ao artista nem exibi-lo.
         const { error: uploadTrabalhoError } = await supabase.storage
           .from("artistas")
           .upload(path, file, { upsert: true });
@@ -486,6 +502,24 @@ export function RegistrationForm() {
           console.error(
             `Erro ao enviar imagem de trabalho ${i}:`,
             uploadTrabalhoError
+          );
+          imagemFalhou = true;
+          continue;
+        }
+
+        // Migration 0009 -- grava o path no Storage em
+        // artista_imagem_trabalho pra a tela pública/admin conseguirem
+        // listar essas imagens de volta. Mesmo tratamento "melhor esforço"
+        // do resto deste bloco: falha aqui soma ao mesmo aviso de upload,
+        // sem derrubar o cadastro.
+        const { error: imagemTrabalhoError } = await supabase
+          .from("artista_imagem_trabalho")
+          .insert({ artista_id: artistaId, path, ordem: i });
+
+        if (imagemTrabalhoError) {
+          console.error(
+            `Erro ao salvar imagem de trabalho ${i} em artista_imagem_trabalho:`,
+            imagemTrabalhoError
           );
           imagemFalhou = true;
         }
@@ -507,10 +541,12 @@ export function RegistrationForm() {
       // conta de Auth já tinha sido criada (`contaCriada`), usa a mensagem
       // específica em vez da genérica -- mesmo critério dos retornos acima.
       console.error("Erro inesperado ao enviar cadastro:", err);
-      setErrorMessage(
-        contaCriada ? contaCriadaErrorMessage(email) : GENERIC_ERROR_MESSAGE
-      );
-      setStatus("error");
+      if (contaCriada) {
+        await falharComContaCriada();
+      } else {
+        setErrorMessage(GENERIC_ERROR_MESSAGE);
+        setStatus("error");
+      }
     }
   }
 

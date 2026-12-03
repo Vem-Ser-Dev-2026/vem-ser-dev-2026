@@ -2,24 +2,61 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, X } from "lucide-react";
+import { isSafeHttpUrl } from "@/lib/safe-url";
 
 type VideoPreviewProps = {
   artistName: string;
+  /** `artista.video_url` (texto livre do /cadastro) -- ausente/`null`/URL
+   * insegura cai no placeholder "não disponível" de sempre. */
+  videoUrl?: string | null;
 };
+
+/**
+ * Converte uma URL de "página de vídeo" do YouTube/Vimeo pro formato de
+ * embed (`<iframe>`) -- o campo `video_url` do /cadastro é texto livre, o
+ * artista normalmente cola o link que vê na barra de endereço
+ * (`youtube.com/watch?v=...`, `youtu.be/...`, `vimeo.com/...`), que não
+ * funciona direto como `src` de iframe. Só reconhece esses dois domínios
+ * (lista fechada) -- qualquer outra URL seria um embed de origem arbitrária
+ * dentro do perfil público, então vira link externo em vez de iframe (ver
+ * `renderVideo` abaixo).
+ */
+function toEmbedUrl(rawUrl: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "");
+
+  if (host === "youtube.com" || host === "m.youtube.com") {
+    const id = url.searchParams.get("v");
+    return id ? `https://www.youtube.com/embed/${id}` : null;
+  }
+  if (host === "youtu.be") {
+    const id = url.pathname.replace(/^\//, "");
+    return id ? `https://www.youtube.com/embed/${id}` : null;
+  }
+  if (host === "vimeo.com") {
+    const id = url.pathname.replace(/^\//, "");
+    return /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+  }
+  return null;
+}
 
 /**
  * Player de "Vídeo de apresentação" do perfil. Clicar abre um modal real
  * (estado React, fecha com Esc, clique no fundo ou no X).
  *
- * REIMPLEMENT: não há asset de vídeo real disponível para os artistas
- * deste protótipo. Em vez de usar um vídeo de stock genérico (risco de
- * licenciamento/dependência externa para um protótipo descartável), o modal
- * mantém um elemento `<video>` (sem `src` funcional) e exibe a mensagem
- * "Vídeo de demonstração não disponível neste protótipo." — mesma intenção
- * do Golden Master (ilustrar que existe um vídeo), interação de abrir/fechar
- * é real.
+ * Quando `videoUrl` resolve pra um embed do YouTube/Vimeo (`toEmbedUrl`), o
+ * modal toca o vídeo de verdade num `<iframe>`. Quando é uma URL segura
+ * (http/https) mas de outro domínio, mostra um link externo em vez de
+ * incorporar uma origem arbitrária. Sem `videoUrl` (ou com uma URL insegura,
+ * ex. `javascript:`), cai no mesmo placeholder "Vídeo de demonstração não
+ * disponível" de antes -- mesma intenção do Golden Master.
  */
-export function VideoPreview({ artistName }: VideoPreviewProps) {
+export function VideoPreview({ artistName, videoUrl }: VideoPreviewProps) {
   const [open, setOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
@@ -89,15 +126,7 @@ export function VideoPreview({ artistName }: VideoPreviewProps) {
               <X className="h-4 w-4" aria-hidden />
             </button>
 
-            <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl bg-ink px-6 text-center">
-              {/* Elemento <video> real, sem src funcional neste protótipo. */}
-              <video controls className="hidden" aria-hidden>
-                <track kind="captions" />
-              </video>
-              <p className="max-w-sm text-sm text-ink-foreground/80">
-                Vídeo de demonstração não disponível neste protótipo.
-              </p>
-            </div>
+            {renderVideo(videoUrl, artistName)}
 
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Vídeo de apresentação — {artistName}
@@ -105,6 +134,54 @@ export function VideoPreview({ artistName }: VideoPreviewProps) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function renderVideo(videoUrl: string | null | undefined, artistName: string) {
+  if (!videoUrl || !isSafeHttpUrl(videoUrl)) {
+    return (
+      <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl bg-ink px-6 text-center">
+        {/* Elemento <video> real, sem src funcional quando não há video_url. */}
+        <video controls className="hidden" aria-hidden>
+          <track kind="captions" />
+        </video>
+        <p className="max-w-sm text-sm text-ink-foreground/80">
+          Vídeo de demonstração não disponível neste protótipo.
+        </p>
+      </div>
+    );
+  }
+
+  const embedUrl = toEmbedUrl(videoUrl);
+  if (embedUrl) {
+    return (
+      <iframe
+        src={embedUrl}
+        title={`Vídeo de apresentação de ${artistName}`}
+        className="aspect-video w-full rounded-2xl"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+    );
+  }
+
+  // URL segura (http/https), mas de um domínio fora da lista reconhecida de
+  // embed (YouTube/Vimeo) -- link externo em vez de <iframe> de origem
+  // arbitrária dentro do perfil público.
+  return (
+    <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl bg-ink px-6 text-center">
+      <p className="max-w-sm text-sm text-ink-foreground/80">
+        Este vídeo está hospedado fora do YouTube/Vimeo.
+      </p>
+      <a
+        href={videoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="rounded-full bg-white/15 px-5 py-2 text-sm font-semibold text-white backdrop-blur hover:bg-white/25"
+      >
+        Abrir vídeo em uma nova aba
+      </a>
     </div>
   );
 }

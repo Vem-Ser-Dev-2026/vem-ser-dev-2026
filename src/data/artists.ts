@@ -20,6 +20,8 @@ export type Artist = {
   specialties: string[];
   services: string[];
   availability: string;
+  /** URL de vídeo de apresentação (`artista.video_url`), opcional -- `null`/ausente = sem vídeo. Consumido por `VideoPreview`. */
+  videoUrl?: string | null;
 };
 
 /**

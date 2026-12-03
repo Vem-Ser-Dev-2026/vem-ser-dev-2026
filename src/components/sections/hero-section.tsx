@@ -1,35 +1,87 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Map, Sparkles } from "lucide-react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-const categoryChips = [
-  "Música",
-  "Dança",
-  "Teatro",
-  "Artes Visuais",
-  "Fotografia",
-  "Artesanato",
-  "Cultura Popular",
-];
+type HomeHeroRow = {
+  badge_texto: string;
+  titulo_prefixo: string;
+  titulo_destaque: string;
+  titulo_sufixo: string;
+  subtitulo: string;
+  cta_primario_label: string;
+  cta_secundario_label: string;
+  chips: string[];
+};
 
-export function HeroSection() {
+/** Mesmo texto que estava hardcoded aqui antes de VSD26-XX (e usado como
+ * seed em 0008_home_content.sql) -- fallback só pro caso (raro) de a
+ * consulta falhar, pra home nunca quebrar por fora do ar. */
+const FALLBACK_HERO: HomeHeroRow = {
+  badge_texto: "Proposta de plataforma cultural · Piracicaba – SP",
+  titulo_prefixo: "Encontre os",
+  titulo_destaque: "talentos",
+  titulo_sufixo: "de Piracicaba",
+  subtitulo:
+    "Uma plataforma para descobrir artistas, divulgar talentos locais e conectar pessoas, empresas e oportunidades culturais.",
+  cta_primario_label: "Encontrar Artistas",
+  cta_secundario_label: "Quero me Cadastrar",
+  chips: [
+    "Música",
+    "Dança",
+    "Teatro",
+    "Artes Visuais",
+    "Fotografia",
+    "Artesanato",
+    "Cultura Popular",
+  ],
+};
+
+async function fetchHomeHero(): Promise<HomeHeroRow> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("home_hero")
+    .select(
+      "badge_texto, titulo_prefixo, titulo_destaque, titulo_sufixo, subtitulo, cta_primario_label, cta_secundario_label, chips",
+    )
+    .eq("id", 1)
+    .maybeSingle<HomeHeroRow>();
+
+  if (error || !data) {
+    console.error("Erro ao carregar hero da home:", error);
+    return FALLBACK_HERO;
+  }
+  return data;
+}
+
+/**
+ * Hero da home -- conteúdo vem de public.home_hero (singleton, id=1; ver
+ * supabase/migrations/0008_home_content.sql). Antes 100% hardcoded aqui.
+ *
+ * CTAs: só o rótulo do botão é editável pelo admin -- o destino (href) fica
+ * fixo neste componente (decisão de segurança: evita que um campo de URL
+ * livre no banco deixe um CTA da home apontar pra fora do site).
+ */
+export async function HeroSection() {
+  const hero = await fetchHomeHero();
+
   return (
     <section className="relative overflow-hidden bg-sky">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-2">
         <div className="flex flex-col items-start justify-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-semibold text-foreground">
             <Sparkles className="h-3.5 w-3.5 text-accent" />
-            Proposta de plataforma cultural · Piracicaba – SP
+            {hero.badge_texto}
           </span>
 
           <h1 className="mt-6 font-heading text-[clamp(2.5rem,6vw,72px)] font-extrabold leading-[1.02] tracking-tight text-foreground">
-            Encontre os <span className="text-gradient-river">talentos</span> de
-            Piracicaba
+            {hero.titulo_prefixo}{" "}
+            <span className="text-gradient-river">{hero.titulo_destaque}</span>{" "}
+            {hero.titulo_sufixo}
           </h1>
 
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            Uma plataforma para descobrir artistas, divulgar talentos locais e
-            conectar pessoas, empresas e oportunidades culturais.
+            {hero.subtitulo}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -37,18 +89,18 @@ export function HeroSection() {
               href="/artistas"
               className="flex h-12 items-center justify-center rounded-full bg-gradient-river px-7 text-base font-semibold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift"
             >
-              Encontrar Artistas
+              {hero.cta_primario_label}
             </Link>
             <Link
               href="/cadastro"
               className="flex h-12 items-center justify-center rounded-full border border-border bg-white px-7 text-base font-semibold text-foreground transition-colors hover:bg-secondary/60"
             >
-              Quero me Cadastrar
+              {hero.cta_secundario_label}
             </Link>
           </div>
 
           <div className="mt-10 flex flex-wrap gap-2">
-            {categoryChips.map((chip) => (
+            {hero.chips.map((chip) => (
               <span
                 key={chip}
                 className="rounded-full border border-border bg-white px-4 py-1.5 text-sm text-foreground transition-colors hover:border-primary hover:text-primary"

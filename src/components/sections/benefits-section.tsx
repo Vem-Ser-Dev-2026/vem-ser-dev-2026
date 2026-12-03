@@ -1,35 +1,60 @@
-import { Building2, Landmark, Music, Users, type LucideIcon } from "lucide-react";
+import { HOME_BENEFIT_ICON_FALLBACK, resolveHomeIcon } from "@/lib/home-icons";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Benefit = {
+type HomeBenefitRow = {
   eyebrow: string;
-  title: string;
-  icon: LucideIcon;
+  titulo: string;
+  icone: string;
 };
 
-const benefits: Benefit[] = [
+/** Mesmo conteúdo que estava hardcoded aqui antes de VSD26-XX (e usado como
+ * seed em 0008_home_content.sql) -- fallback só pro caso (raro) de a
+ * consulta falhar, pra home nunca quebrar por fora do ar. */
+const FALLBACK_BENEFITS: HomeBenefitRow[] = [
   {
     eyebrow: "PARA ARTISTAS",
-    title: "Mais visibilidade e oportunidades",
-    icon: Music,
+    titulo: "Mais visibilidade e oportunidades",
+    icone: "Music",
   },
   {
     eyebrow: "PARA A PREFEITURA",
-    title: "Mais organização e facilidade para encontrar talentos locais",
-    icon: Landmark,
+    titulo: "Mais organização e facilidade para encontrar talentos locais",
+    icone: "Landmark",
   },
   {
     eyebrow: "PARA A POPULAÇÃO",
-    title: "Mais facilidade para descobrir e contratar artistas",
-    icon: Users,
+    titulo: "Mais facilidade para descobrir e contratar artistas",
+    icone: "Users",
   },
   {
     eyebrow: "PARA EMPRESAS E EVENTOS",
-    title: "Encontrar profissionais culturais de forma rápida",
-    icon: Building2,
+    titulo: "Encontrar profissionais culturais de forma rápida",
+    icone: "Building2",
   },
 ];
 
-export function BenefitsSection() {
+async function fetchBenefits(): Promise<HomeBenefitRow[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("home_benefit")
+    .select("eyebrow, titulo, icone")
+    .order("ordem")
+    .returns<HomeBenefitRow[]>();
+
+  if (error || !data || data.length === 0) {
+    console.error("Erro ao carregar cards de 'Benefícios':", error);
+    return FALLBACK_BENEFITS;
+  }
+  return data;
+}
+
+/**
+ * Seção "Benefícios" da home -- conteúdo vem de public.home_benefit (ver
+ * supabase/migrations/0008_home_content.sql). Antes 100% hardcoded aqui.
+ */
+export async function BenefitsSection() {
+  const benefits = await fetchBenefits();
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
       <h2 className="font-heading text-4xl font-bold text-foreground">
@@ -37,11 +62,14 @@ export function BenefitsSection() {
       </h2>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {benefits.map((benefit) => {
-          const Icon = benefit.icon;
+        {benefits.map((benefit, index) => {
+          const Icon = resolveHomeIcon(
+            benefit.icone,
+            HOME_BENEFIT_ICON_FALLBACK,
+          );
           return (
             <div
-              key={benefit.eyebrow}
+              key={`${benefit.eyebrow}-${index}`}
               className="rounded-3xl border border-border bg-card p-6 shadow-soft"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary text-primary">
@@ -51,7 +79,7 @@ export function BenefitsSection() {
                 {benefit.eyebrow}
               </p>
               <p className="mt-2 text-base font-medium text-foreground">
-                {benefit.title}
+                {benefit.titulo}
               </p>
             </div>
           );

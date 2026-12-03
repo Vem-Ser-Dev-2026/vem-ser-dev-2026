@@ -222,7 +222,10 @@ export default async function ArtistProfilePage({
                   Vídeo
                 </p>
                 <div className="mt-3">
-                  <VideoPreview artistName={artist.name} />
+                  <VideoPreview
+                    artistName={artist.name}
+                    videoUrl={artist.videoUrl}
+                  />
                 </div>
               </section>
             </div>

@@ -8,17 +8,15 @@ import type { Artist } from "@/data/artists";
  * Mantém esse shape de propósito -- assim os componentes de UI não precisam
  * mudar, só a origem do dado.
  *
- * Gaps conhecidos em relação ao mock (documentados, não são bugs desta
+ * Gap conhecido em relação ao mock (documentado, não é bug desta
  * implementação):
  *   - `email` fica sempre "" -- não existe e-mail público de artista no
  *     schema real (o e-mail em `public.usuario` é a credencial de login,
  *     privada). Quem consome este tipo precisa tratar e-mail vazio.
- *   - `services` fica sempre [] -- não existe coluna/tabela equivalente no
- *     schema real (`artista_subcategoria` existe mas `subcategoria` nunca
- *     foi seedada -- revisitar se isso for necessário).
- *   - `portfolioImages`: sem tabela de múltiplas fotos ainda (só
- *     `artista.foto_path`, uma única imagem) -- mesma simplificação que o
- *     mock já fazia pros artistas com foto real (repete a mesma imagem).
+ *
+ * `services` (coluna `artista.servicos`) e `portfolioImages` (tabela
+ * `artista_imagem_trabalho`) foram fechados na migration 0009 -- ver
+ * `supabase/migrations/0009_artista_servicos_e_portfolio.sql`.
  */
 
 const AVAILABILITY_LABELS: Record<string, string> = {
@@ -63,6 +61,14 @@ type ArtistaPublicoRow = {
   telefone_exibido: string | null;
   especialidades: string | null;
   disponibilidade: string | null;
+  servicos: string | null;
+  video_url: string | null;
+};
+
+type ArtistaImagemTrabalhoRow = {
+  artista_id: number;
+  path: string;
+  ordem: number;
 };
 
 function toPublicPhotoUrl(fotoPath: string | null): string | null {
@@ -81,19 +87,30 @@ function toPublicPhotoUrl(fotoPath: string | null): string | null {
 export async function listArtistasPublicos(): Promise<Artist[]> {
   const supabase = getSupabaseBrowserClient();
 
-  const [artistasRes, bairrosRes, categoriasRes, artistaCategoriaRes, redesRes] =
-    await Promise.all([
-      supabase
-        .from("artista_publico")
-        .select(
-          "artista_id, nome_artistico, bairro_id, resumo, foto_path, credenciado, telefone_exibido, especialidades, disponibilidade",
-        )
-        .returns<ArtistaPublicoRow[]>(),
-      supabase.from("bairro").select("bairro_id, nome"),
-      supabase.from("categoria").select("categoria_id, nome"),
-      supabase.from("artista_categoria").select("artista_id, categoria_id"),
-      supabase.from("rede_social").select("artista_id, plataforma, url"),
-    ]);
+  const [
+    artistasRes,
+    bairrosRes,
+    categoriasRes,
+    artistaCategoriaRes,
+    redesRes,
+    imagensTrabalhoRes,
+  ] = await Promise.all([
+    supabase
+      .from("artista_publico")
+      .select(
+        "artista_id, nome_artistico, bairro_id, resumo, foto_path, credenciado, telefone_exibido, especialidades, disponibilidade, servicos, video_url",
+      )
+      .returns<ArtistaPublicoRow[]>(),
+    supabase.from("bairro").select("bairro_id, nome"),
+    supabase.from("categoria").select("categoria_id, nome"),
+    supabase.from("artista_categoria").select("artista_id, categoria_id"),
+    supabase.from("rede_social").select("artista_id, plataforma, url"),
+    supabase
+      .from("artista_imagem_trabalho")
+      .select("artista_id, path, ordem")
+      .order("ordem", { ascending: true })
+      .returns<ArtistaImagemTrabalhoRow[]>(),
+  ]);
 
   if (artistasRes.error || !artistasRes.data) {
     console.error("Erro ao carregar artistas públicos:", artistasRes.error);
@@ -123,6 +140,14 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
       .replace(/^@/, "");
     instagramPorArtista.set(rede.artista_id, handle);
   }
+  const portfolioImagesPorArtista = new Map<number, string[]>();
+  for (const imagem of imagensTrabalhoRes.data ?? []) {
+    const url = toPublicPhotoUrl(imagem.path);
+    if (!url) continue;
+    const lista = portfolioImagesPorArtista.get(imagem.artista_id) ?? [];
+    lista.push(url);
+    portfolioImagesPorArtista.set(imagem.artista_id, lista);
+  }
 
   return artistasRes.data.map((row) => {
     const image = toPublicPhotoUrl(row.foto_path);
@@ -137,7 +162,7 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
       bio: row.resumo ?? "",
       bioLong: row.resumo ?? undefined,
       image,
-      portfolioImages: image ? [image, image, image, image] : [],
+      portfolioImages: portfolioImagesPorArtista.get(row.artista_id) ?? [],
       featuredOnHome: row.credenciado,
       email: "",
       phone: row.telefone_exibido ?? "",
@@ -146,7 +171,11 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
         .split(",")
         .map((item) => item.trim())
         .filter(Boolean),
-      services: [],
+      services: (row.servicos ?? "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      videoUrl: row.video_url,
       availability: row.disponibilidade
         ? (AVAILABILITY_LABELS[row.disponibilidade] ?? row.disponibilidade)
         : "",

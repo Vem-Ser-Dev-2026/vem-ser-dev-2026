@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import {
   CalendarDays,
   ExternalLink,
+  Home,
   Info,
   LayoutDashboard,
   LogOut,
@@ -24,6 +25,7 @@ const ADMIN_NAV = [
   { label: "Bairros", href: "/admin/bairros", icon: MapPin },
   { label: "Eventos", href: "/admin/eventos", icon: CalendarDays },
   { label: "Página Sobre", href: "/admin/sobre", icon: Info },
+  { label: "Página Inicial", href: "/admin/home", icon: Home },
 ];
 
 type AdminShellProps = {
