@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft, Calendar, CheckCircle2, MapPin } from "lucide-react";
 import { AnnouncementBar } from "@/components/announcement-bar";
@@ -81,14 +82,11 @@ export async function generateMetadata({
 
 /**
  * `EventPage` só monta o shell (header/footer); o conteúdo real fica em
- * `EventContent`, Server Component assíncrono à parte, dentro de `Suspense`.
- * Achado via logs do Vercel (VSD26-43): com `cacheComponents: true`,
- * `instant = false` não desliga a tentativa de prerender da rota (só
- * suprime o erro de validação de navegação instantânea -- ver
- * nextjs.org/docs/messages/instant-unrendered-segment). Sem um limite
- * `Suspense`, essa tentativa aborta o `fetch()` pro Supabase no meio do
- * caminho, e em produção isso podia derrubar a página inteira pra alguns
- * visitantes.
+ * `EventContent`, Server Component assíncrono à parte, dentro de `Suspense`
+ * + `connection()` (ver comentário em `src/app/mapa/page.tsx` -- mesma
+ * causa raiz: regeneração ISR periódica da rota reexecutando a busca via um
+ * prerender que aborta o `fetch()` pro Supabase; `connection()` tira este
+ * trecho do caminho de prerender/ISR por completo).
  */
 export default function EventPage({ params }: EventPageProps) {
   return (
@@ -114,6 +112,7 @@ function EventFallback() {
 }
 
 async function EventContent({ params }: EventPageProps) {
+  await connection();
   const { slug } = await params;
   const event = await fetchEvento(slug);
 

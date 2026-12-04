@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Map, Sparkles } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -63,6 +64,7 @@ async function fetchHomeHero(): Promise<HomeHeroRow> {
  * livre no banco deixe um CTA da home apontar pra fora do site).
  */
 export async function HeroSection() {
+  await connection();
   const hero = await fetchHomeHero();
 
   return (

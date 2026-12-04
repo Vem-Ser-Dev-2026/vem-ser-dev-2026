@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -21,20 +22,23 @@ export const metadata: Metadata = {
 export const instant = false;
 
 /**
- * `MapaPage` em si NÃO busca dado nenhum -- só teria aqui o `await` da
- * 0003 (que travava direto nesta função). Achado via logs do Vercel
- * (VSD26-43): com `cacheComponents: true`, o Next tenta prerenderizar a
- * rota mesmo com `instant = false` (que só suprime o erro de validação de
- * navegação instantânea, não desliga o prerender -- ver
- * nextjs.org/docs/messages/instant-unrendered-segment). Sem um limite
- * `Suspense`, essa tentativa de prerender aborta o `fetch()` pro Supabase no
- * meio do caminho ("During prerendering, fetch() rejects when the prerender
- * is complete"), e em produção isso se manifestava como a página inteira
- * falhando ao carregar pra alguns visitantes. Fix documentado pelo próprio
- * Next.js (guia de Caching): isolar a parte sem cache num Server Component
- * assíncrono separado, dentro de um `Suspense` com fallback -- o shell
- * estático (hero + fallback do mapa) é servido na hora, e os dados reais
- * chegam depois, sem abortar nenhum fetch em andamento.
+ * `MapaPage` em si NÃO busca dado nenhum. Achado via logs do Vercel
+ * (VSD26-43): com `cacheComponents: true`, mesmo dentro de um `Suspense`,
+ * `/mapa` continuava sendo servido via cache ISR (`X-Vercel-Cache: HIT`,
+ * `X-Nextjs-Stale-Time: 300` -- confirmado com `curl -I` em produção). A
+ * cada ~5min essa cache expira e o Next reexecuta a rota inteira (shell +
+ * conteúdo do Suspense) pra gerar um novo snapshot estático -- e essa
+ * regeneração passa pelo mesmo mecanismo de prerender do build, que aborta o
+ * `fetch()` pro Supabase no meio do caminho ("During prerendering, fetch()
+ * rejects when the prerender is complete"). Em produção isso se manifestava
+ * como a página ficando sem o mapa e depois travando/falhando pra alguns
+ * visitantes -- bate com o "atrasado" que acontecia pros usuários que
+ * calhavam de disparar essa regeneração.
+ *
+ * Fix: `await connection()` (next/server) em `MapaCultural`, abaixo -- API
+ * oficial do Next.js pra marcar um trecho como genuinamente por-requisição,
+ * tirando-o do caminho de prerender/regeneração ISR por completo. Sem
+ * prerender tentado aqui, não tem fetch pra abortar.
  */
 export default function MapaPage() {
   return (
@@ -66,6 +70,7 @@ export default function MapaPage() {
 }
 
 async function MapaCultural() {
+  await connection();
   const [artists, categories] = await Promise.all([
     listArtistasPublicos(),
     listCategoriaNomes(),

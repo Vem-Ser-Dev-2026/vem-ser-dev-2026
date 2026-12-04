@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -89,14 +90,12 @@ const shareButtonClassName =
 
 /**
  * `ArtistProfilePage` só monta o shell (header/footer, sem dado nenhum); o
- * conteúdo real fica em `ArtistProfileContent`, um Server Component
- * assíncrono à parte, dentro de `Suspense`. Achado via logs do Vercel
- * (VSD26-43): com `cacheComponents: true`, `instant = false` não desliga a
- * tentativa de prerender da rota (só suprime o erro de validação de
- * navegação instantânea -- ver nextjs.org/docs/messages/instant-unrendered-segment).
- * Sem um limite `Suspense`, essa tentativa aborta o `fetch()` pro Supabase no
- * meio do caminho, e em produção isso podia derrubar a página inteira pra
- * alguns visitantes.
+ * conteúdo real fica em `ArtistProfileContent`, Server Component assíncrono
+ * à parte, dentro de `Suspense` + `connection()` (ver comentário em
+ * `src/app/mapa/page.tsx` -- mesma causa raiz: regeneração ISR periódica da
+ * rota reexecutando a busca via um prerender que aborta o `fetch()` pro
+ * Supabase; `connection()` tira este trecho do caminho de prerender/ISR por
+ * completo).
  */
 export default function ArtistProfilePage({ params }: ArtistPageProps) {
   return (
@@ -122,6 +121,7 @@ function ArtistProfileFallback() {
 }
 
 async function ArtistProfileContent({ params }: ArtistPageProps) {
+  await connection();
   const { slug } = await params;
   const artist = await getArtistaPublicoBySlug(slug);
 

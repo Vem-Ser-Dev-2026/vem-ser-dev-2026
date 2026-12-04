@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArtistPhoto } from "@/components/artist-photo";
 import { listArtistasPublicos } from "@/lib/supabase/artistas-publicos";
 
 export async function FeaturedArtistsSection() {
+  await connection();
   const artists = await listArtistasPublicos();
   const featured = artists.filter((artist) => artist.featuredOnHome);
 

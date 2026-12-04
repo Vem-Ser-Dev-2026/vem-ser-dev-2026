@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -25,13 +26,10 @@ export const instant = false;
 /**
  * `ArtistasPage` só monta o shell + hero (sem dado nenhum); a busca real
  * fica em `ArtistasBrowserData`, Server Component assíncrono à parte, dentro
- * de `Suspense`. Achado via logs do Vercel (VSD26-43): com `cacheComponents:
- * true`, `instant = false` não desliga a tentativa de prerender da rota (só
- * suprime o erro de validação de navegação instantânea -- ver
- * nextjs.org/docs/messages/instant-unrendered-segment). Sem um limite
- * `Suspense`, essa tentativa aborta o `fetch()` pro Supabase no meio do
- * caminho, e em produção isso podia derrubar a página inteira pra alguns
- * visitantes.
+ * de `Suspense` + `connection()` (ver comentário em `src/app/mapa/page.tsx`
+ * -- mesma causa raiz: regeneração ISR periódica da rota reexecutando a
+ * busca via um prerender que aborta o `fetch()` pro Supabase; `connection()`
+ * tira este trecho do caminho de prerender/ISR por completo).
  */
 export default function ArtistasPage() {
   return (
@@ -71,6 +69,7 @@ function ArtistasBrowserFallback() {
 }
 
 async function ArtistasBrowserData() {
+  await connection();
   const [artists, categories, neighborhoods] = await Promise.all([
     listArtistasPublicos(),
     listCategoriaNomes(),

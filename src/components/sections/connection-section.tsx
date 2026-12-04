@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type HomeConnectionRow = {
@@ -43,22 +44,23 @@ async function fetchHomeConnection(): Promise<HomeConnectionRow> {
  * fixo neste componente (mesma decisão de segurança do Hero).
  */
 export async function ConnectionSection() {
-  const connection = await fetchHomeConnection();
+  await connection();
+  const homeConnection = await fetchHomeConnection();
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
       <div className="rounded-[2.5rem] bg-ink px-6 py-14 text-ink-foreground sm:px-12">
         <h2 className="max-w-3xl font-heading text-4xl font-bold sm:text-5xl">
-          {connection.titulo}
+          {homeConnection.titulo}
         </h2>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          {connection.chain.map((item, index) => (
+          {homeConnection.chain.map((item, index) => (
             <div key={item} className="flex items-center gap-3">
               <span className="rounded-full border border-ink-foreground/20 bg-ink-foreground/10 px-4 py-2 text-sm font-semibold text-ink-foreground shadow-soft">
                 {item}
               </span>
-              {index < connection.chain.length - 1 && (
+              {index < homeConnection.chain.length - 1 && (
                 <span className="text-lg text-ink-foreground/60" aria-hidden>
                   ↔
                 </span>
@@ -72,13 +74,13 @@ export async function ConnectionSection() {
             href="/mapa"
             className="flex h-12 items-center justify-center rounded-full bg-accent px-7 text-base font-semibold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift"
           >
-            {connection.cta_primario_label}
+            {homeConnection.cta_primario_label}
           </Link>
           <Link
             href="/sobre"
             className="flex h-12 items-center justify-center rounded-full border border-ink-foreground/40 bg-transparent px-7 text-base font-semibold text-ink-foreground transition-colors hover:bg-ink-foreground/10"
           >
-            {connection.cta_secundario_label}
+            {homeConnection.cta_secundario_label}
           </Link>
         </div>
       </div>

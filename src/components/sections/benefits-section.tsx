@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { HOME_BENEFIT_ICON_FALLBACK, resolveHomeIcon } from "@/lib/home-icons";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -53,6 +54,7 @@ async function fetchBenefits(): Promise<HomeBenefitRow[]> {
  * supabase/migrations/0008_home_content.sql). Antes 100% hardcoded aqui.
  */
 export async function BenefitsSection() {
+  await connection();
   const benefits = await fetchBenefits();
 
   return (

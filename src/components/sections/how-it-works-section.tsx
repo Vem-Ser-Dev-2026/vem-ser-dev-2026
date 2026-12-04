@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import {
   HOME_HOW_IT_WORKS_ICON_FALLBACK,
   resolveHomeIcon,
@@ -54,6 +55,7 @@ async function fetchSteps(): Promise<HomeStepRow[]> {
  * Antes 100% hardcoded aqui.
  */
 export async function HowItWorksSection() {
+  await connection();
   const steps = await fetchSteps();
 
   return (
