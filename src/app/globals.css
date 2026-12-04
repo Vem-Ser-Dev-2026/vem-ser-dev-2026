@@ -119,3 +119,9 @@ body {
   border: none;
   cursor: pointer;
 }
+
+/* Leaflet aplica `color:#0078A8` em todo link dentro do popup -- mais
+   específico que a classe utilitária do botão, por isso o override aqui. */
+.leaflet-popup-content a.map-popup-cta {
+  color: #fff;
+}

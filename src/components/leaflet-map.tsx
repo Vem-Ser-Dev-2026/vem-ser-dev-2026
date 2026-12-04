@@ -111,16 +111,33 @@ export function LeafletMap({ artists }: LeafletMapProps) {
               ),
           }}
         >
-          <Popup minWidth={180}>
+          <Popup minWidth={220} maxWidth={260}>
             <p className="font-heading text-sm font-bold text-foreground">
               {artist.name}
             </p>
             <p className="text-xs text-muted-foreground">
               {artist.category} · {artist.neighborhood}
             </p>
+            {artist.bio ? (
+              <p className="mt-2 line-clamp-3 text-xs text-foreground/80">
+                {artist.bio}
+              </p>
+            ) : null}
+            {artist.specialties.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {artist.specialties.map((specialty) => (
+                  <span
+                    key={specialty}
+                    className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground"
+                  >
+                    {specialty}
+                  </span>
+                ))}
+              </div>
+            ) : null}
             <Link
               href={`/artistas/${artist.slug}`}
-              className="mt-2 flex h-8 w-full items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90"
+              className="map-popup-cta mt-3 flex h-8 w-full items-center justify-center rounded-full bg-primary text-xs font-semibold transition-colors hover:opacity-90"
             >
               Ver perfil
             </Link>
