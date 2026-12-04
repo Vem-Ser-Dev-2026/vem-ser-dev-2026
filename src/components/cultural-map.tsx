@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { MapPin, Waves, X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import type { ArtistSummary } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
 
@@ -14,23 +15,18 @@ type CulturalMapProps = {
 
 const ALL_MAP_CATEGORIES_LABEL = "Todos";
 
-/**
- * Posição percentual (left/top) do marcador de cada artista no mapa
- * ilustrativo. REIMPLEMENT: o Golden Master não expõe coordenadas exatas
- * (é um mapa decorativo, sem mapa real por trás) — os percentuais abaixo
- * só buscam espalhar os marcadores por bairro de forma plausível, mesma
- * intenção ("um marcador por bairro"), posições exatas indisponíveis.
- */
-const MARKER_POSITION: Record<string, { left: number; top: number }> = {
-  "marina-sol": { left: 50, top: 42 },
-  "rafael-movimento": { left: 22, top: 28 },
-  "lia-murais": { left: 74, top: 26 },
-  "cia-teatro-engenho": { left: 30, top: 72 },
-  "bia-lentes": { left: 68, top: 70 },
-  "seu-tiao-artesao": { left: 86, top: 50 },
-  "grupo-cururu": { left: 14, top: 55 },
-  "dj-mare": { left: 50, top: 14 },
-};
+// Leaflet usa `window`/`document` no import -- precisa ficar fora do SSR.
+const LeafletMap = dynamic(
+  () => import("@/components/leaflet-map").then((mod) => mod.LeafletMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+        Carregando mapa…
+      </div>
+    ),
+  },
+);
 
 /**
  * Único trecho client-side da tela /mapa: filtro por categoria (seleção
@@ -82,43 +78,12 @@ export function CulturalMap({ artists, categories }: CulturalMapProps) {
           ))}
         </div>
 
-        <div className="relative mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-secondary/60 shadow-lift sm:aspect-[16/9]">
-          <MapDecoration />
-
-          {visibleArtists.map((artist) => {
-            const position = MARKER_POSITION[artist.slug] ?? {
-              left: 50,
-              top: 50,
-            };
-            const isSelected = artist.slug === selectedArtist?.slug;
-            return (
-              <div
-                key={artist.slug}
-                style={{ left: `${position.left}%`, top: `${position.top}%` }}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelectedSlug(artist.slug)}
-                  aria-label={`Ver ${artist.name}, ${artist.neighborhood}`}
-                  aria-pressed={isSelected}
-                  className={`relative h-12 w-12 overflow-hidden rounded-full border-2 border-card shadow-soft transition-transform hover:-translate-y-0.5 sm:h-14 sm:w-14 ${
-                    isSelected ? "ring-2 ring-accent" : ""
-                  }`}
-                >
-                  <ArtistPhoto
-                    image={artist.image}
-                    alt={artist.name}
-                    sizes="56px"
-                    iconClassName="h-5 w-5"
-                  />
-                </button>
-                <span className="whitespace-nowrap rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-medium text-foreground shadow-soft backdrop-blur">
-                  {artist.neighborhood}
-                </span>
-              </div>
-            );
-          })}
+        <div className="relative z-0 mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-secondary/60 shadow-lift sm:aspect-[16/9]">
+          <LeafletMap
+            artists={visibleArtists}
+            selectedSlug={selectedArtist?.slug ?? null}
+            onSelect={setSelectedSlug}
+          />
 
           {selectedArtist ? (
             <div className="absolute bottom-4 right-4 z-10 w-60 rounded-2xl border border-border bg-card p-4 shadow-lift sm:bottom-6 sm:right-6 sm:w-72">
@@ -166,8 +131,8 @@ export function CulturalMap({ artists, categories }: CulturalMapProps) {
         </div>
 
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          Mapa ilustrativo e simplificado. Na versão final, poderá ser
-          integrado a um mapa real.
+          Mapa com OpenStreetMap. Posição aproximada por bairro -- não
+          representa o endereço exato de cada artista.
         </p>
       </div>
     </section>
@@ -196,28 +161,5 @@ function CategoryChip({
     >
       {children}
     </button>
-  );
-}
-
-/**
- * Decoração puramente visual do mapa: linhas finas simulando ruas e uma
- * faixa indicando o Rio Piracicaba. Simplificado de propósito — não há
- * mapa real por trás (ver nota em MARKER_POSITION e a legenda da página).
- */
-function MapDecoration() {
-  return (
-    <div className="absolute inset-0" aria-hidden>
-      <div className="absolute left-[18%] top-0 h-full w-px bg-border/70" />
-      <div className="absolute left-[55%] top-0 h-full w-px bg-border/70" />
-      <div className="absolute left-[82%] top-0 h-full w-px bg-border/70" />
-      <div className="absolute top-[20%] left-0 h-px w-full bg-border/70" />
-      <div className="absolute top-[78%] left-0 h-px w-full bg-border/70" />
-
-      <div className="absolute inset-x-0 top-[42%] h-[14%] -rotate-3 bg-gradient-river opacity-15" />
-      <span className="absolute left-3 top-[44%] flex items-center gap-1.5 text-xs font-medium text-primary/70">
-        <Waves className="h-3.5 w-3.5" />
-        Rio Piracicaba
-      </span>
-    </div>
   );
 }

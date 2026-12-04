@@ -110,3 +110,12 @@ body {
 .shadow-search {
   box-shadow: 0 12px 40px -12px oklch(0.4 0.15 258 / 0.35);
 }
+
+/* Mapa Cultural (Leaflet, src/components/leaflet-map.tsx): remove o
+   fundo/borda branca padrão do `L.divIcon` -- o avatar do artista já traz
+   sua própria borda circular, renderizada no `html` do ícone. */
+.leaflet-div-icon.artist-marker-icon {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}

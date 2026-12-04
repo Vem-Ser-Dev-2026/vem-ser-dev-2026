@@ -101,7 +101,9 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
         "artista_id, nome_artistico, bairro_id, resumo, foto_path, credenciado, telefone_exibido, especialidades, disponibilidade, servicos, video_url",
       )
       .returns<ArtistaPublicoRow[]>(),
-    supabase.from("bairro").select("bairro_id, nome"),
+    supabase
+      .from("bairro")
+      .select("bairro_id, nome, latitude, longitude"),
     supabase.from("categoria").select("categoria_id, nome"),
     supabase.from("artista_categoria").select("artista_id, categoria_id"),
     supabase.from("rede_social").select("artista_id, plataforma, url"),
@@ -119,6 +121,15 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
 
   const bairroNomePorId = new Map<number, string>(
     (bairrosRes.data ?? []).map((b) => [b.bairro_id, b.nome]),
+  );
+  const bairroCoordsPorId = new Map<
+    number,
+    { latitude: number | null; longitude: number | null }
+  >(
+    (bairrosRes.data ?? []).map((b) => [
+      b.bairro_id,
+      { latitude: b.latitude, longitude: b.longitude },
+    ]),
   );
   const categoriaNomePorId = new Map<number, string>(
     (categoriasRes.data ?? []).map((c) => [c.categoria_id, c.nome]),
@@ -152,6 +163,9 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
   return artistasRes.data.map((row) => {
     const image = toPublicPhotoUrl(row.foto_path);
     const categorias = categoriasPorArtista.get(row.artista_id) ?? [];
+    const coords = row.bairro_id
+      ? (bairroCoordsPorId.get(row.bairro_id) ?? null)
+      : null;
     return {
       slug: toArtistSlug(row.artista_id, row.nome_artistico),
       name: row.nome_artistico,
@@ -159,6 +173,8 @@ export async function listArtistasPublicos(): Promise<Artist[]> {
       neighborhood: row.bairro_id
         ? (bairroNomePorId.get(row.bairro_id) ?? "Piracicaba")
         : "Piracicaba",
+      latitude: coords?.latitude ?? null,
+      longitude: coords?.longitude ?? null,
       bio: row.resumo ?? "",
       bioLong: row.resumo ?? undefined,
       image,

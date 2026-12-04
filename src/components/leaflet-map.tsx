@@ -1,0 +1,108 @@
+"use client";
+
+import { useMemo } from "react";
+import L from "leaflet";
+import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import type { ArtistSummary } from "@/data/artists";
+
+type LeafletMapProps = {
+  artists: ArtistSummary[];
+  selectedSlug: string | null;
+  onSelect: (slug: string) => void;
+};
+
+/** Centro de Piracicaba -- enquadra os 8 bairros com coordenada cadastrada
+ * (ver `supabase/migrations/0010_bairro_coordenadas.sql`) num único zoom
+ * fixo, sem precisar recalcular bounds a cada filtro de categoria. */
+const PIRACICABA_CENTER: [number, number] = [-22.7253, -47.6492];
+const DEFAULT_ZOOM = 13;
+
+/** ~200m no máximo -- afasta artistas do mesmo bairro o suficiente pra não
+ * empilhar os pinos, sem sair da área do bairro. Determinístico (hash do
+ * slug): mesmo artista sempre cai no mesmo ponto entre renders/filtros. */
+const MAX_JITTER_DEGREES = 0.0018;
+
+function hashToUnit(text: string, seed: number): number {
+  let hash = seed;
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 2654435761) >>> 0;
+  }
+  return hash / 4294967296;
+}
+
+function jitter(slug: string, seed: number): number {
+  return (hashToUnit(slug, seed) * 2 - 1) * MAX_JITTER_DEGREES;
+}
+
+function escapeAttr(value: string): string {
+  return value.replace(/"/g, "&quot;");
+}
+
+function buildAvatarIcon(artist: ArtistSummary, selected: boolean): L.DivIcon {
+  const size = selected ? 56 : 44;
+  const ringShadow = selected
+    ? "0 0 0 3px var(--color-accent, #d97706), 0 2px 8px rgba(0,0,0,.35)"
+    : "0 1px 4px rgba(0,0,0,.35)";
+  const inner = artist.image
+    ? `<img src="${escapeAttr(artist.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />`
+    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:${Math.round(
+        size * 0.4,
+      )}px;">${escapeAttr((artist.name[0] ?? "?").toUpperCase())}</div>`;
+
+  return L.divIcon({
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;overflow:hidden;border:2px solid white;box-shadow:${ringShadow};">${inner}</div>`,
+    className: "artist-marker-icon",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
+/**
+ * Mapa real (Leaflet + tiles OpenStreetMap), carregado só no cliente via
+ * `next/dynamic` em `cultural-map.tsx` (Leaflet usa `window`/`document` no
+ * import, incompatível com SSR). Cada artista é posicionado no centroide do
+ * bairro + um jitter determinístico, pra não empilhar pinos de artistas do
+ * mesmo bairro.
+ */
+export function LeafletMap({ artists, selectedSlug, onSelect }: LeafletMapProps) {
+  const points = useMemo(
+    () =>
+      artists
+        .filter(
+          (artist): artist is ArtistSummary & { latitude: number; longitude: number } =>
+            artist.latitude !== null && artist.longitude !== null,
+        )
+        .map((artist) => ({
+          artist,
+          position: [
+            artist.latitude + jitter(artist.slug, 1),
+            artist.longitude + jitter(artist.slug, 2),
+          ] as [number, number],
+        })),
+    [artists],
+  );
+
+  return (
+    <MapContainer
+      center={PIRACICABA_CENTER}
+      zoom={DEFAULT_ZOOM}
+      scrollWheelZoom={false}
+      className="h-full w-full"
+    >
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      {points.map(({ artist, position }) => (
+        <Marker
+          key={artist.slug}
+          position={position}
+          icon={buildAvatarIcon(artist, artist.slug === selectedSlug)}
+          eventHandlers={{ click: () => onSelect(artist.slug) }}
+          alt={`Ver ${artist.name}, ${artist.neighborhood}`}
+        />
+      ))}
+    </MapContainer>
+  );
+}

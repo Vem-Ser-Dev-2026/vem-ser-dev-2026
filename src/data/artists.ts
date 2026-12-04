@@ -3,6 +3,11 @@ export type Artist = {
   name: string;
   category: string;
   neighborhood: string;
+  /** Centroide do bairro (`bairro.latitude`/`longitude`). `null` quando o
+   * bairro não tem coordenada cadastrada -- o Mapa Cultural pula o marcador
+   * nesse caso (ver `src/lib/supabase/artistas-publicos.ts`). */
+  latitude: number | null;
+  longitude: number | null;
   /** Bio curta, usada nos cards (Home e listagem /artistas). */
   bio: string;
   /** Bio mais longa, usada no perfil individual. Cai para `bio` se ausente. */
@@ -39,6 +44,8 @@ export function toArtistSummary(artist: Artist): ArtistSummary {
     name: artist.name,
     category: artist.category,
     neighborhood: artist.neighborhood,
+    latitude: artist.latitude,
+    longitude: artist.longitude,
     bio: artist.bio,
     bioLong: artist.bioLong,
     image: artist.image,
@@ -64,6 +71,8 @@ export const artists: Artist[] = [
     name: "Marina Sol",
     category: "Música",
     neighborhood: "Centro",
+    latitude: null,
+    longitude: null,
     bio: "Cantora e violonista de MPB e samba, com repertório autoral sobre o rio.",
     bioLong:
       "Marina mistura MPB, samba e moda de viola em um repertório que celebra as histórias da cidade. Toca em bares, casamentos e eventos culturais, solo ou com trio.",
@@ -87,6 +96,8 @@ export const artists: Artist[] = [
     name: "Rafael Movimento",
     category: "Dança",
     neighborhood: "Paulista",
+    latitude: null,
+    longitude: null,
     bio: "Bailarino contemporâneo e professor de oficinas para jovens.",
     bioLong:
       "Rafael desenvolve espetáculos de dança contemporânea e oficinas de corpo e movimento para escolas e projetos sociais.",
@@ -110,6 +121,8 @@ export const artists: Artist[] = [
     name: "Lia Murais",
     category: "Artes Visuais",
     neighborhood: "Vila Rezende",
+    latitude: null,
+    longitude: null,
     bio: "Muralista e pintora, transforma muros em galerias a céu aberto.",
     bioLong:
       "Lia cria murais coloridos inspirados na fauna e flora do Rio Piracicaba. Atende empresas, escolas e espaços públicos.",
@@ -133,6 +146,8 @@ export const artists: Artist[] = [
     name: "Cia. Teatro do Engenho",
     category: "Teatro",
     neighborhood: "Santa Terezinha",
+    latitude: null,
+    longitude: null,
     bio: "Companhia de teatro de rua com espetáculos para toda a família.",
     bioLong:
       "Grupo de atores que leva o teatro de rua para praças e bairros, com montagens inspiradas no folclore caipira.",
@@ -156,6 +171,8 @@ export const artists: Artist[] = [
     name: "Bia Lentes",
     category: "Fotografia",
     neighborhood: "Nova Piracicaba",
+    latitude: null,
+    longitude: null,
     bio: "Fotógrafa de eventos, retratos e paisagens da cidade.",
     bioLong:
       "Bia registra eventos culturais, ensaios e a paisagem do rio ao entardecer. Também ministra cursos básicos de fotografia.",
@@ -179,6 +196,8 @@ export const artists: Artist[] = [
     name: "Seu Tião Artesão",
     category: "Artesanato",
     neighborhood: "Santa Rosa",
+    latitude: null,
+    longitude: null,
     bio: "Artesão de palha e cerâmica, guardião de técnicas tradicionais.",
     bioLong:
       "Há décadas Seu Tião trança palha e modela cerâmica, mantendo vivas técnicas tradicionais do interior paulista.",
@@ -202,6 +221,8 @@ export const artists: Artist[] = [
     name: "Grupo Raízes do Cururu",
     category: "Cultura Popular",
     neighborhood: "Piracicamirim",
+    latitude: null,
+    longitude: null,
     bio: "Cantoria de cururu e viola caipira, tradição viva da região.",
     bioLong:
       "O grupo preserva o cururu, desafio cantado típico da região, com apresentações e rodas de conversa sobre a tradição.",
@@ -220,6 +241,8 @@ export const artists: Artist[] = [
     name: "DJ Maré",
     category: "DJ",
     neighborhood: "Água Branca",
+    latitude: null,
+    longitude: null,
     bio: "Sets que unem brasilidades e música eletrônica, para festas e eventos.",
     bioLong:
       "Sets que unem brasilidades e música eletrônica, para festas, formaturas e eventos corporativos.",
