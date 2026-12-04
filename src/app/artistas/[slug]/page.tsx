@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -86,9 +87,41 @@ const contactButtonClassName =
 const shareButtonClassName =
   "flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-white px-7 text-base font-semibold text-foreground transition-colors hover:bg-secondary/60";
 
-export default async function ArtistProfilePage({
-  params,
-}: ArtistPageProps) {
+/**
+ * `ArtistProfilePage` só monta o shell (header/footer, sem dado nenhum); o
+ * conteúdo real fica em `ArtistProfileContent`, um Server Component
+ * assíncrono à parte, dentro de `Suspense`. Achado via logs do Vercel
+ * (VSD26-43): com `cacheComponents: true`, `instant = false` não desliga a
+ * tentativa de prerender da rota (só suprime o erro de validação de
+ * navegação instantânea -- ver nextjs.org/docs/messages/instant-unrendered-segment).
+ * Sem um limite `Suspense`, essa tentativa aborta o `fetch()` pro Supabase no
+ * meio do caminho, e em produção isso podia derrubar a página inteira pra
+ * alguns visitantes.
+ */
+export default function ArtistProfilePage({ params }: ArtistPageProps) {
+  return (
+    <>
+      <AnnouncementBar />
+      <SiteHeader />
+      <main>
+        <Suspense fallback={<ArtistProfileFallback />}>
+          <ArtistProfileContent params={params} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+function ArtistProfileFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
+      Carregando perfil…
+    </div>
+  );
+}
+
+async function ArtistProfileContent({ params }: ArtistPageProps) {
   const { slug } = await params;
   const artist = await getArtistaPublicoBySlug(slug);
 
@@ -98,9 +131,6 @@ export default async function ArtistProfilePage({
 
   return (
     <>
-      <AnnouncementBar />
-      <SiteHeader />
-      <main>
         <div className="relative h-56 bg-gradient-river sm:h-72">
           <Link
             href="/artistas"
@@ -273,8 +303,6 @@ export default async function ArtistProfilePage({
             </aside>
           </div>
         </div>
-      </main>
-      <SiteFooter />
     </>
   );
 }

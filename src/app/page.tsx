@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -13,17 +14,37 @@ import { ConnectionSection } from "@/components/sections/connection-section";
 // admin/(protected)/layout.tsx para o mesmo tipo de bloqueio).
 export const instant = false;
 
+/**
+ * Cada seção abaixo é um Server Component assíncrono próprio, buscando dado
+ * real no Supabase. Achado via logs do Vercel (VSD26-43): sem um limite
+ * `Suspense` individual, a tentativa de prerender da rota (que `instant =
+ * false` não desliga -- só suprime o erro de validação de navegação
+ * instantânea) aborta esses `fetch()` no meio do caminho, e em produção isso
+ * podia derrubar a página inteira pra alguns visitantes. Cada seção ganha
+ * seu próprio `Suspense`, pra uma não travar as outras e pro shell estático
+ * poder ser servido na hora enquanto os dados reais chegam depois.
+ */
 export default function Home() {
   return (
     <>
       <AnnouncementBar />
       <SiteHeader />
       <main>
-        <HeroSection />
-        <HowItWorksSection />
-        <FeaturedArtistsSection />
-        <BenefitsSection />
-        <ConnectionSection />
+        <Suspense fallback={null}>
+          <HeroSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <HowItWorksSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <FeaturedArtistsSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <BenefitsSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ConnectionSection />
+        </Suspense>
       </main>
       <SiteFooter />
     </>

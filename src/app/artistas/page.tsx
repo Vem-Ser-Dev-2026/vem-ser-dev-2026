@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -21,13 +22,18 @@ export const metadata: Metadata = {
 // solução já usada em admin/(protected)/layout.tsx).
 export const instant = false;
 
-export default async function ArtistasPage() {
-  const [artists, categories, neighborhoods] = await Promise.all([
-    listArtistasPublicos(),
-    listCategoriaNomes(),
-    listBairroNomes(),
-  ]);
-
+/**
+ * `ArtistasPage` só monta o shell + hero (sem dado nenhum); a busca real
+ * fica em `ArtistasBrowserData`, Server Component assíncrono à parte, dentro
+ * de `Suspense`. Achado via logs do Vercel (VSD26-43): com `cacheComponents:
+ * true`, `instant = false` não desliga a tentativa de prerender da rota (só
+ * suprime o erro de validação de navegação instantânea -- ver
+ * nextjs.org/docs/messages/instant-unrendered-segment). Sem um limite
+ * `Suspense`, essa tentativa aborta o `fetch()` pro Supabase no meio do
+ * caminho, e em produção isso podia derrubar a página inteira pra alguns
+ * visitantes.
+ */
+export default function ArtistasPage() {
   return (
     <>
       <AnnouncementBar />
@@ -47,13 +53,35 @@ export default async function ArtistasPage() {
           </div>
         </section>
 
-        <ArtistsBrowser
-          artists={artists.map(toArtistSummary)}
-          categories={categories}
-          neighborhoods={neighborhoods}
-        />
+        <Suspense fallback={<ArtistasBrowserFallback />}>
+          <ArtistasBrowserData />
+        </Suspense>
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+function ArtistasBrowserFallback() {
+  return (
+    <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-20 text-sm text-muted-foreground">
+      Carregando artistas…
+    </div>
+  );
+}
+
+async function ArtistasBrowserData() {
+  const [artists, categories, neighborhoods] = await Promise.all([
+    listArtistasPublicos(),
+    listCategoriaNomes(),
+    listBairroNomes(),
+  ]);
+
+  return (
+    <ArtistsBrowser
+      artists={artists.map(toArtistSummary)}
+      categories={categories}
+      neighborhoods={neighborhoods}
+    />
   );
 }

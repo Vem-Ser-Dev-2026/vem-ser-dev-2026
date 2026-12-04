@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, CheckCircle2, MapPin } from "lucide-react";
 import { AnnouncementBar } from "@/components/announcement-bar";
@@ -78,15 +79,45 @@ export async function generateMetadata({
   };
 }
 
-export default async function EventPage({ params }: EventPageProps) {
-  const { slug } = await params;
-  const event = await fetchEvento(slug);
-
+/**
+ * `EventPage` só monta o shell (header/footer); o conteúdo real fica em
+ * `EventContent`, Server Component assíncrono à parte, dentro de `Suspense`.
+ * Achado via logs do Vercel (VSD26-43): com `cacheComponents: true`,
+ * `instant = false` não desliga a tentativa de prerender da rota (só
+ * suprime o erro de validação de navegação instantânea -- ver
+ * nextjs.org/docs/messages/instant-unrendered-segment). Sem um limite
+ * `Suspense`, essa tentativa aborta o `fetch()` pro Supabase no meio do
+ * caminho, e em produção isso podia derrubar a página inteira pra alguns
+ * visitantes.
+ */
+export default function EventPage({ params }: EventPageProps) {
   return (
     <>
       <AnnouncementBar />
       <SiteHeader />
       <main>
+        <Suspense fallback={<EventFallback />}>
+          <EventContent params={params} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+function EventFallback() {
+  return (
+    <div className="mx-auto flex max-w-5xl items-center justify-center px-4 py-20 text-sm text-muted-foreground">
+      Carregando oportunidade…
+    </div>
+  );
+}
+
+async function EventContent({ params }: EventPageProps) {
+  const { slug } = await params;
+  const event = await fetchEvento(slug);
+
+  return (
         <div className="mx-auto max-w-5xl px-4 py-10">
           <Link
             href="/eventos"
@@ -162,8 +193,5 @@ export default async function EventPage({ params }: EventPageProps) {
             </>
           )}
         </div>
-      </main>
-      <SiteFooter />
-    </>
   );
 }
