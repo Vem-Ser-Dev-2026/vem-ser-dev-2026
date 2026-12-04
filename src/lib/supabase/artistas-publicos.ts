@@ -192,3 +192,37 @@ export async function getArtistaPublicoBySlug(
   const artistas = await listArtistasPublicos();
   return artistas.find((artist) => artist.slug === slug) ?? null;
 }
+
+/**
+ * Nomes de categoria/bairro para popular filtros e selects públicos
+ * (/artistas, /mapa, /cadastro) -- ordenados por id (= ordem de seed em
+ * 0003) em vez de alfabética, pra manter a mesma ordem "curada" que a lista
+ * fixa antiga (`ARTIST_CATEGORIES`/`ARTIST_NEIGHBORHOODS` em
+ * `src/data/filters.ts`) sempre teve. Ao contrário daquela lista, reflete
+ * categoria/bairro renomeados, criados ou removidos pelo admin.
+ */
+export async function listCategoriaNomes(): Promise<string[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("categoria")
+    .select("nome")
+    .order("categoria_id", { ascending: true });
+  if (error || !data) {
+    console.error("Erro ao carregar categorias:", error);
+    return [];
+  }
+  return data.map((row) => row.nome as string);
+}
+
+export async function listBairroNomes(): Promise<string[]> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("bairro")
+    .select("nome")
+    .order("bairro_id", { ascending: true });
+  if (error || !data) {
+    console.error("Erro ao carregar bairros:", error);
+    return [];
+  }
+  return data.map((row) => row.nome as string);
+}

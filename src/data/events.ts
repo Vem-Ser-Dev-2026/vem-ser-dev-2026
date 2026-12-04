@@ -10,9 +10,10 @@ export type EventItem = {
   /** Tipo da oportunidade — pílula de destaque sobre a imagem do card. */
   type: EventType;
   /**
-   * Categoria do evento. Mesmo enum de `ARTIST_CATEGORIES` (`@/data/filters`)
-   * — as categorias usadas aqui (Música, Artesanato, Cultura Popular, Artes
-   * Visuais, Dança) são um subconjunto dele, por isso não há um array
+   * Categoria do evento. Mesmo conjunto de nomes da tabela `categoria`
+   * (ver `listCategoriaNomes` em `@/lib/supabase/artistas-publicos`) — as
+   * categorias usadas aqui (Música, Artesanato, Cultura Popular, Artes
+   * Visuais, Dança) são um subconjunto dela, por isso não há um array
    * separado de categorias de evento.
    */
   category: string;

@@ -4,7 +4,11 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArtistsBrowser } from "@/components/artists-browser";
 import { toArtistSummary } from "@/data/artists";
-import { listArtistasPublicos } from "@/lib/supabase/artistas-publicos";
+import {
+  listArtistasPublicos,
+  listBairroNomes,
+  listCategoriaNomes,
+} from "@/lib/supabase/artistas-publicos";
 
 export const metadata: Metadata = {
   title: "Encontre um Artista | Arte Piracicaba",
@@ -18,7 +22,11 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function ArtistasPage() {
-  const artists = await listArtistasPublicos();
+  const [artists, categories, neighborhoods] = await Promise.all([
+    listArtistasPublicos(),
+    listCategoriaNomes(),
+    listBairroNomes(),
+  ]);
 
   return (
     <>
@@ -39,7 +47,11 @@ export default async function ArtistasPage() {
           </div>
         </section>
 
-        <ArtistsBrowser artists={artists.map(toArtistSummary)} />
+        <ArtistsBrowser
+          artists={artists.map(toArtistSummary)}
+          categories={categories}
+          neighborhoods={neighborhoods}
+        />
       </main>
       <SiteFooter />
     </>

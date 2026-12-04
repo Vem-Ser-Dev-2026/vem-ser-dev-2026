@@ -5,10 +5,11 @@ import Link from "next/link";
 import { MapPin, Waves, X } from "lucide-react";
 import type { ArtistSummary } from "@/data/artists";
 import { ArtistPhoto } from "@/components/artist-photo";
-import { ARTIST_CATEGORIES } from "@/data/filters";
 
 type CulturalMapProps = {
   artists: ArtistSummary[];
+  /** Nomes reais de `categoria` (ver `listCategoriaNomes`). */
+  categories: string[];
 };
 
 const ALL_MAP_CATEGORIES_LABEL = "Todos";
@@ -37,7 +38,7 @@ const MARKER_POSITION: Record<string, { left: number; top: number }> = {
  * artista selecionado. Recebe a lista completa de artistas como prop
  * (Server Component pai cuida da carga dos dados).
  */
-export function CulturalMap({ artists }: CulturalMapProps) {
+export function CulturalMap({ artists, categories }: CulturalMapProps) {
   const [category, setCategory] = useState<string>(ALL_MAP_CATEGORIES_LABEL);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
@@ -70,7 +71,7 @@ export function CulturalMap({ artists }: CulturalMapProps) {
           >
             {ALL_MAP_CATEGORIES_LABEL}
           </CategoryChip>
-          {ARTIST_CATEGORIES.map((option) => (
+          {categories.map((option) => (
             <CategoryChip
               key={option}
               active={category === option}

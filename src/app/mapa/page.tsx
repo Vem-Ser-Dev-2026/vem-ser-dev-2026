@@ -4,7 +4,10 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CulturalMap } from "@/components/cultural-map";
 import { toArtistSummary } from "@/data/artists";
-import { listArtistasPublicos } from "@/lib/supabase/artistas-publicos";
+import {
+  listArtistasPublicos,
+  listCategoriaNomes,
+} from "@/lib/supabase/artistas-publicos";
 
 export const metadata: Metadata = {
   title: "Mapa Cultural | Arte Piracicaba",
@@ -17,7 +20,10 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function MapaPage() {
-  const artists = await listArtistasPublicos();
+  const [artists, categories] = await Promise.all([
+    listArtistasPublicos(),
+    listCategoriaNomes(),
+  ]);
 
   return (
     <>
@@ -38,7 +44,10 @@ export default async function MapaPage() {
           </div>
         </section>
 
-        <CulturalMap artists={artists.map(toArtistSummary)} />
+        <CulturalMap
+          artists={artists.map(toArtistSummary)}
+          categories={categories}
+        />
       </main>
       <SiteFooter />
     </>

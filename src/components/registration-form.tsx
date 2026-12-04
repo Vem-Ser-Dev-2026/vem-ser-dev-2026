@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { ARTIST_CATEGORIES, ARTIST_NEIGHBORHOODS } from "@/data/filters";
+import {
+  listBairroNomes,
+  listCategoriaNomes,
+} from "@/lib/supabase/artistas-publicos";
 
 // =============================================================================
 // VSD26-13 -- /cadastro -- único client component desta história.
@@ -70,10 +73,12 @@ import { ARTIST_CATEGORIES, ARTIST_NEIGHBORHOODS } from "@/data/filters";
 //    coluna no schema até a 0002, e categoria/bairro sem nenhuma linha
 //    seedada -- ambos resolvidos em
 //    `supabase/migrations/0003_cadastro_campos_extra.sql` (colunas novas em
-//    artista + seed idempotente de categoria/bairro). O <select> abaixo usa
-//    os mesmos rótulos de ARTIST_CATEGORIES/ARTIST_NEIGHBORHOODS
-//    (src/data/filters.ts) e o submit resolve categoria_id/bairro_id via
-//    lookup por `nome` nessas tabelas (ver `resolveCategoriaEBairro`).
+//    artista + seed idempotente de categoria/bairro). O <select> abaixo
+//    busca os nomes reais de `categoria`/`bairro` (`listCategoriaNomes`/
+//    `listBairroNomes`, mesmas tabelas) em vez de uma lista fixa -- reflete
+//    categoria/bairro que o admin renomear, criar ou excluir. O submit
+//    resolve categoria_id/bairro_id via lookup por `nome` nessas mesmas
+//    tabelas (ver `resolveCategoriaEBairro`).
 //
 // 11. REIMPLEMENT -- "Redes sociais" é 1 campo de texto único no Golden
 //    Master, mas `rede_social` é 1:N estruturada por plataforma. Se o campo
@@ -183,6 +188,18 @@ export function RegistrationForm() {
   const [nomeArtisticoEnviado, setNomeArtisticoEnviado] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState(GENERIC_ERROR_MESSAGE);
+  const [categoriaOptions, setCategoriaOptions] = useState<string[]>([]);
+  const [bairroOptions, setBairroOptions] = useState<string[]>([]);
+
+  // Opções dos <select> abaixo vêm de `categoria`/`bairro` (mesmas tabelas
+  // que o submit já consulta por nome, ver `resolveCategoriaEBairro` na
+  // nota 9/10 acima) em vez da lista fixa antiga em `@/data/filters` -- se o
+  // admin renomear/criar/excluir uma categoria ou bairro, o formulário
+  // reflete isso sem precisar de deploy.
+  useEffect(() => {
+    listCategoriaNomes().then(setCategoriaOptions);
+    listBairroNomes().then(setBairroOptions);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -722,7 +739,7 @@ export function RegistrationForm() {
               <option value="" disabled>
                 Selecione
               </option>
-              {ARTIST_CATEGORIES.map((categoria) => (
+              {categoriaOptions.map((categoria) => (
                 <option key={categoria} value={categoria}>
                   {categoria}
                 </option>
@@ -747,7 +764,7 @@ export function RegistrationForm() {
               <option value="" disabled>
                 Selecione
               </option>
-              {ARTIST_NEIGHBORHOODS.map((bairro) => (
+              {bairroOptions.map((bairro) => (
                 <option key={bairro} value={bairro}>
                   {bairro}
                 </option>

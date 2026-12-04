@@ -9,13 +9,16 @@ import {
   ALL_CATEGORIES_LABEL,
   ALL_NEIGHBORHOODS_LABEL,
   ALL_SERVICE_TYPES_LABEL,
-  ARTIST_CATEGORIES,
-  ARTIST_NEIGHBORHOODS,
   ARTIST_SERVICE_TYPES,
 } from "@/data/filters";
 
 type ArtistsBrowserProps = {
   artists: ArtistSummary[];
+  /** Nomes reais de `categoria`/`bairro` (ver `listCategoriaNomes`/
+   * `listBairroNomes`) -- ao contrário de `ARTIST_SERVICE_TYPES` (texto
+   * livre, sem tabela própria), refletem o que o admin cadastra. */
+  categories: string[];
+  neighborhoods: string[];
 };
 
 /**
@@ -24,7 +27,11 @@ type ArtistsBrowserProps = {
  * resultados e grid de cards. Recebe a lista completa de artistas como prop
  * (Server Component pai cuida da carga dos dados).
  */
-export function ArtistsBrowser({ artists }: ArtistsBrowserProps) {
+export function ArtistsBrowser({
+  artists,
+  categories,
+  neighborhoods,
+}: ArtistsBrowserProps) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>(ALL_CATEGORIES_LABEL);
   const [neighborhood, setNeighborhood] = useState<string>(
@@ -85,7 +92,7 @@ export function ArtistsBrowser({ artists }: ArtistsBrowserProps) {
               Categoria
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {[ALL_CATEGORIES_LABEL, ...ARTIST_CATEGORIES].map((option) => (
+              {[ALL_CATEGORIES_LABEL, ...categories].map((option) => (
                 <FilterChip
                   key={option}
                   active={category === option}
@@ -110,7 +117,7 @@ export function ArtistsBrowser({ artists }: ArtistsBrowserProps) {
                   <option value={ALL_NEIGHBORHOODS_LABEL}>
                     {ALL_NEIGHBORHOODS_LABEL}
                   </option>
-                  {ARTIST_NEIGHBORHOODS.map((option) => (
+                  {neighborhoods.map((option) => (
                     <option key={option} value={option}>
                       {option}
                     </option>

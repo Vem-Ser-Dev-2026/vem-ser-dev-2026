@@ -1,31 +1,12 @@
 /**
  * Opções de filtro da busca de artistas (/artistas).
- * Espelham exatamente as categorias/bairros/tipos de serviço do Golden Master
- * (https://prefeideadev.lovable.app/artistas).
+ *
+ * Categoria e bairro vêm das tabelas reais (`listCategoriaNomes`/
+ * `listBairroNomes` em `@/lib/supabase/artistas-publicos`) -- refletem o que
+ * o admin cadastra. Tipo de serviço não tem tabela própria (é um filtro de
+ * texto livre contra `artista.servicos`), por isso continua fixo aqui,
+ * espelhando o Golden Master (https://prefeideadev.lovable.app/artistas).
  */
-
-export const ARTIST_CATEGORIES = [
-  "Música",
-  "Dança",
-  "Teatro",
-  "Artes Visuais",
-  "Fotografia",
-  "Artesanato",
-  "Cultura Popular",
-  "DJ",
-  "Outros",
-] as const;
-
-export const ARTIST_NEIGHBORHOODS = [
-  "Centro",
-  "Vila Rezende",
-  "Paulista",
-  "Piracicamirim",
-  "Santa Terezinha",
-  "Nova Piracicaba",
-  "Água Branca",
-  "Santa Rosa",
-] as const;
 
 export const ARTIST_SERVICE_TYPES = [
   "Apresentações",
