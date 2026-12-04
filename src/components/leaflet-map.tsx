@@ -65,6 +65,15 @@ function buildAvatarIcon(artist: ArtistSummary, selected: boolean): L.DivIcon {
  * bairro + um jitter determinístico, pra não empilhar pinos de artistas do
  * mesmo bairro. Clicar no marcador abre um popup nativo do Leaflet (nome,
  * categoria, bairro e link pro perfil) ancorado no próprio pino.
+ *
+ * Leaflet + OpenStreetMap em vez de Google Maps: decisão deliberada (ver
+ * `supabase/README.md`, seção "Mapa Cultural") -- Google Maps exige API key
+ * presa a um projeto Google Cloud com billing habilitado, mesmo dentro da
+ * cota gratuita, e este protótipo vai ser entregue pra Prefeitura de
+ * Piracicaba, que herdaria essa conta/custo só pra o mapa continuar no ar.
+ * OSM não pede key nem conta, só a atribuição no `TileLayer` abaixo (licença
+ * ODbL). Reavaliar só se precisar de algo que o OSM não oferece (Street
+ * View, satélite, branding Google exigido por quem for usar o sistema).
  */
 export function LeafletMap({ artists }: LeafletMapProps) {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);

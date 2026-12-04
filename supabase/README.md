@@ -158,6 +158,40 @@ usuarios logados (porque GRANT de coluna no Postgres nao e condicionado por
 linha). Se a revisao de seguranca quiser outra solucao (ex. SECURITY DEFINER
 function em vez de view), e so pedir o ajuste.
 
+## Mapa Cultural (/mapa) -- por que Leaflet/OpenStreetMap, nao Google Maps
+
+Decisao tomada com o Fabio em 04/12/2026, ao trocar o mapa decorativo de
+`/mapa` por um mapa real (ver migration `0010_bairro_coordenadas.sql`,
+`src/components/leaflet-map.tsx` e `src/components/cultural-map.tsx`).
+
+**Por que Leaflet + tiles OpenStreetMap, e nao Google Maps:**
+
+- Google Maps JavaScript API exige uma API key presa a um projeto Google
+  Cloud com **billing habilitado** (cartao de credito cadastrado) -- mesmo
+  usando so a cota gratuita mensal, a conta de billing precisa existir e
+  ficar ativa.
+- Este e um prototipo com entrega prevista para a Prefeitura Municipal de
+  Piracicaba (solenidade em jan/fev 2027). Usar Google Maps significaria
+  entregar pra prefeitura, junto com o projeto, a responsabilidade de criar
+  e manter uma conta Google Cloud com cartao cadastrado so pra o mapa
+  continuar funcionando -- custo/burocracia que nao existe hoje e que o
+  Fabio decidiu evitar de proposito.
+- Leaflet + OpenStreetMap nao pede API key, nao pede conta de billing, nao
+  tem custo -- os tiles vem de `https://{s}.tile.openstreetmap.org/...`,
+  servidos pela propria OpenStreetMap Foundation sob a licenca ODbL (dai a
+  atribuicao `© OpenStreetMap contributors` obrigatoria, ja presente no
+  `TileLayer`).
+
+**Quando reavaliar:** se a prefeitura (ou o projeto, depois de virar algo
+alem de prototipo) precisar especificamente de algo que o OSM nao oferece
+--- Street View, imagem de satelite, ou branding Google Maps exigido por
+quem for usar o sistema. Fora isso, nao ha motivo tecnico pra trocar: a
+troca de provedor (Leaflet -> Google Maps) e um refactor de esforco
+moderado -- troca `MapContainer`/`TileLayer`/`Marker`/`Popup` do
+`react-leaflet` pelos equivalentes de `@react-google-maps/api`, mas
+reaproveita a mesma logica de posicionamento (centroide do bairro + jitter
+deterministico por slug, em `leaflet-map.tsx`).
+
 ## Decisoes de arquitetura aplicadas na migration
 
 Ver o cabecalho e os comentarios inline de
