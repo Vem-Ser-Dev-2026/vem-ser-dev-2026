@@ -160,21 +160,23 @@ export default async function ArtistProfilePage({
                 </p>
               </section>
 
-              <section>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Especialidades
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {artist.specialties.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full bg-secondary px-4 py-1.5 text-sm font-medium text-secondary-foreground"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </section>
+              {artist.specialties.length > 0 && (
+                <section>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Especialidades
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {artist.specialties.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-full bg-secondary px-4 py-1.5 text-sm font-medium text-secondary-foreground"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {artist.services.length > 0 && (
                 <section>
