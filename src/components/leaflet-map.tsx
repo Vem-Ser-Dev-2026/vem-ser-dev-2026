@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import Link from "next/link";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { ArtistSummary } from "@/data/artists";
 
 type LeafletMapProps = {
   artists: ArtistSummary[];
-  selectedSlug: string | null;
-  onSelect: (slug: string) => void;
 };
 
 /** Centro de Piracicaba -- enquadra os 8 bairros com coordenada cadastrada
@@ -55,6 +54,7 @@ function buildAvatarIcon(artist: ArtistSummary, selected: boolean): L.DivIcon {
     className: "artist-marker-icon",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2],
   });
 }
 
@@ -63,9 +63,12 @@ function buildAvatarIcon(artist: ArtistSummary, selected: boolean): L.DivIcon {
  * `next/dynamic` em `cultural-map.tsx` (Leaflet usa `window`/`document` no
  * import, incompatível com SSR). Cada artista é posicionado no centroide do
  * bairro + um jitter determinístico, pra não empilhar pinos de artistas do
- * mesmo bairro.
+ * mesmo bairro. Clicar no marcador abre um popup nativo do Leaflet (nome,
+ * categoria, bairro e link pro perfil) ancorado no próprio pino.
  */
-export function LeafletMap({ artists, selectedSlug, onSelect }: LeafletMapProps) {
+export function LeafletMap({ artists }: LeafletMapProps) {
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
   const points = useMemo(
     () =>
       artists
@@ -99,9 +102,30 @@ export function LeafletMap({ artists, selectedSlug, onSelect }: LeafletMapProps)
           key={artist.slug}
           position={position}
           icon={buildAvatarIcon(artist, artist.slug === selectedSlug)}
-          eventHandlers={{ click: () => onSelect(artist.slug) }}
           alt={`Ver ${artist.name}, ${artist.neighborhood}`}
-        />
+          eventHandlers={{
+            click: () => setSelectedSlug(artist.slug),
+            popupclose: () =>
+              setSelectedSlug((current) =>
+                current === artist.slug ? null : current,
+              ),
+          }}
+        >
+          <Popup minWidth={180}>
+            <p className="font-heading text-sm font-bold text-foreground">
+              {artist.name}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {artist.category} · {artist.neighborhood}
+            </p>
+            <Link
+              href={`/artistas/${artist.slug}`}
+              className="mt-2 flex h-8 w-full items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:opacity-90"
+            >
+              Ver perfil
+            </Link>
+          </Popup>
+        </Marker>
       ))}
     </MapContainer>
   );
