@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { Component, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import type { ArtistSummary } from "@/data/artists";
 
@@ -24,6 +24,38 @@ const LeafletMap = dynamic(
     ),
   },
 );
+
+/**
+ * Cobre o `LeafletMap` porque `next/dynamic(..., {ssr:false})` só trata a
+ * falha de CARREGAR o chunk (via `loading`) -- qualquer erro já no RENDER
+ * do Leaflet (ex. falha de montagem em algum Chrome mobile específico,
+ * achado do VSD26-43) sobe sem captura sem isso.
+ */
+class MapErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error("Erro ao renderizar o mapa:", error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+          Não foi possível carregar o mapa. Tente recarregar a página.
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 /**
  * Único trecho client-side da tela /mapa: filtro por categoria (seleção
@@ -60,8 +92,10 @@ export function CulturalMap({ artists, categories }: CulturalMapProps) {
           ))}
         </div>
 
-        <div className="relative z-0 mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-secondary/60 shadow-lift sm:aspect-[16/9]">
-          <LeafletMap artists={visibleArtists} />
+        <div className="relative z-0 mt-8 aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-secondary/60 sm:aspect-[16/9]">
+          <MapErrorBoundary>
+            <LeafletMap artists={visibleArtists} />
+          </MapErrorBoundary>
         </div>
 
         <p className="mt-4 text-center text-sm text-muted-foreground">

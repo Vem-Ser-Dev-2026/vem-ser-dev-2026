@@ -120,6 +120,51 @@ body {
   cursor: pointer;
 }
 
+/* Avatar do marcador (ver `buildAvatarIcon` em leaflet-map.tsx) -- sem
+   `box-shadow` por padrão (só o marcador selecionado ganha anel/sombra via
+   `--selected`), pra não promover camada de composição em todo marcador
+   simultaneamente num mapa com até 27 pinos (VSD26-43). */
+.artist-marker-avatar {
+  display: block;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 2px solid white;
+}
+
+.artist-marker-avatar--sm {
+  width: 44px;
+  height: 44px;
+}
+
+.artist-marker-avatar--lg {
+  width: 56px;
+  height: 56px;
+}
+
+.artist-marker-avatar--selected {
+  box-shadow:
+    0 0 0 3px var(--color-accent, #d97706),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.artist-marker-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.artist-marker-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  color: #fff;
+  font-weight: 700;
+}
+
 /* Leaflet aplica `color:#0078A8` em todo link dentro do popup -- mais
    específico que a classe utilitária do botão, por isso o override aqui. */
 .leaflet-popup-content a.map-popup-cta {

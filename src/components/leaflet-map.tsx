@@ -35,22 +35,36 @@ function jitter(slug: string, seed: number): number {
 }
 
 function escapeAttr(value: string): string {
-  return value.replace(/"/g, "&quot;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
+/**
+ * Classes CSS (ver `.artist-marker-avatar*` em `globals.css`) em vez de
+ * `style` inline -- principalmente pra tirar o `box-shadow` de todo
+ * marcador não-selecionado. Com até 27 marcadores montados ao mesmo tempo,
+ * cada `box-shadow` promove uma camada de composição própria; investigação
+ * do VSD26-43 (crash só em Android real, nunca em desktop/emulação)
+ * apontou pressão de composição/GPU como hipótese mais provável. Só o
+ * marcador selecionado (no máximo 1 por vez) ainda recebe sombra/anel.
+ */
 function buildAvatarIcon(artist: ArtistSummary, selected: boolean): L.DivIcon {
   const size = selected ? 56 : 44;
-  const ringShadow = selected
-    ? "0 0 0 3px var(--color-accent, #d97706), 0 2px 8px rgba(0,0,0,.35)"
-    : "0 1px 4px rgba(0,0,0,.35)";
+  const sizeClass = selected
+    ? "artist-marker-avatar--lg"
+    : "artist-marker-avatar--sm";
+  const selectedClass = selected ? "artist-marker-avatar--selected" : "";
   const inner = artist.image
-    ? `<img src="${escapeAttr(artist.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />`
-    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;font-size:${Math.round(
+    ? `<img src="${escapeAttr(artist.image)}" alt="" />`
+    : `<div class="artist-marker-avatar-fallback" style="font-size:${Math.round(
         size * 0.4,
       )}px;">${escapeAttr((artist.name[0] ?? "?").toUpperCase())}</div>`;
 
   return L.divIcon({
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;overflow:hidden;border:2px solid white;box-shadow:${ringShadow};">${inner}</div>`,
+    html: `<div class="artist-marker-avatar ${sizeClass} ${selectedClass}">${inner}</div>`,
     className: "artist-marker-icon",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
